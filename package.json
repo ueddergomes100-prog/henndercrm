@@ -23,7 +23,8 @@
     "notifications:dispatch": "node scripts/dispatch-crm-notifications.mjs",
     "whatsapp:simular": "node scripts/whatsapp-webhook-simulate.mjs",
     "db:migrar": "node scripts/db-migrate.mjs",
-    "db:criar-admin": "node scripts/db-criar-admin.mjs"
+    "db:criar-admin": "node scripts/db-criar-admin.mjs",
+    "backup:banco": "node scripts/backup-banco.mjs"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-web": "^0.78.0",

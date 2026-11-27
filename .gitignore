@@ -21,6 +21,7 @@
 /build
 /.data
 /.tmp
+*.dump
 
 # misc
 .DS_Store
