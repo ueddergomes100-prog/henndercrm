@@ -209,8 +209,12 @@ function authUserFromEnv(
 }
 
 export function createSessionToken(user: CrmSessionUser) {
+  // A mensagem do WhatsApp fica fora do cookie: com ate 1.500 caracteres e emojis
+  // ela estoura o limite de ~4 KB. Ela e lida do banco em loadCrmUserWhatsAppMessage.
+  const { whatsAppMessage: _omitida, ...sessionUser } = user;
+  void _omitida;
   const payload: SessionPayload = {
-    ...user,
+    ...sessionUser,
     expiresAt: Date.now() + SESSION_TTL_SECONDS * 1000,
   };
   const encodedPayload = Buffer.from(JSON.stringify(payload)).toString("base64url");
@@ -237,6 +241,35 @@ export function readSessionToken(token?: string): CrmSessionUser | null {
     };
   } catch {
     return null;
+  }
+}
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Mensagem automatica do WhatsApp salva em crm_usuarios. Sem Supabase ou para
+// os usuarios de demonstracao (id nao e uuid) devolve undefined e vale o padrao.
+export async function loadCrmUserWhatsAppMessage(userId: string): Promise<string | undefined> {
+  const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secretKey = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!baseUrl || !secretKey || !UUID_PATTERN.test(userId)) return undefined;
+
+  try {
+    const url = new URL("/rest/v1/crm_usuarios", baseUrl);
+    url.searchParams.set("select", "mensagem_whatsapp");
+    url.searchParams.set("id", `eq.${userId}`);
+    url.searchParams.set("limit", "1");
+    const response = await fetch(url, {
+      headers: {
+        apikey: secretKey,
+        ...(secretKey.split(".").length === 3 ? { authorization: `Bearer ${secretKey}` } : {}),
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) return undefined;
+    const [row] = (await response.json()) as Array<{ mensagem_whatsapp: string | null }>;
+    return row?.mensagem_whatsapp?.trim() || undefined;
+  } catch {
+    return undefined;
   }
 }
 

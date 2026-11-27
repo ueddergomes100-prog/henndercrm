@@ -3,6 +3,7 @@ import {
   authenticateCrmUser,
   createSessionToken,
   CRM_SESSION_COOKIE,
+  loadCrmUserWhatsAppMessage,
   readSessionToken,
   sessionCookieOptions,
 } from "@/lib/crm-auth";
@@ -10,7 +11,11 @@ import {
 export async function GET() {
   const cookieStore = await cookies();
   const user = readSessionToken(cookieStore.get(CRM_SESSION_COOKIE)?.value);
-  return Response.json({ user });
+  if (!user) return Response.json({ user });
+
+  // Sempre do banco: vale a ultima mensagem salva, de qualquer aparelho.
+  const whatsAppMessage = await loadCrmUserWhatsAppMessage(user.id);
+  return Response.json({ user: whatsAppMessage ? { ...user, whatsAppMessage } : user });
 }
 
 export async function POST(request: Request) {
