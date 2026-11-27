@@ -121,6 +121,10 @@ export class SupabaseRestClient {
     });
   }
 
+  async rpc<T>(functionName: string, args: Record<string, unknown>): Promise<T> {
+    return this.request<T>(`rpc/${functionName}`, { method: "POST", body: args });
+  }
+
   async deleteMany(
     table: string,
     column: string,
