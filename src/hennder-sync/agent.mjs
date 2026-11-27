@@ -13,6 +13,7 @@ const DEFAULT_SYNC_LOOKBACK_MINUTES = 15;
 const DEFAULT_SYNC_START_DATE = "2026-03-01";
 const DEFAULT_ONLY_PLATFORM_SELLERS = true;
 const SUPABASE_WRITE_CHUNK_SIZE = 1000;
+const IN_FILTER_CHUNK_SIZE = 150;
 const UNIPLUS_TIME_ZONE = "America/Sao_Paulo";
 const SYNC_ORIGIN = "uniplus";
 const RESOLVED_SALE_DATE_SQL = `COALESCE(
@@ -511,11 +512,16 @@ class SupabaseTarget {
     return run.id;
   }
 
+  // Le so os registros do lote (nunca a tabela inteira): cada execucao do sync
+  // baixava clientes, produtos, vendas e itens completos, o que dominava o egress.
   async upsertClients(clients) {
     if (clients.length === 0) return;
-    const existingClients = await this.selectAll("crm_clientes", {
-      select: "uniplus_id,telefone,celular,whatsapp",
-    });
+    const existingClients = await this.selectWhereIn(
+      "crm_clientes",
+      "uniplus_id,telefone,celular,whatsapp",
+      "uniplus_id",
+      clients.map((client) => client.id),
+    );
     const existingByExternalId = new Map(
       existingClients.map((client) => [Number(client.uniplus_id), client]),
     );
@@ -528,9 +534,12 @@ class SupabaseTarget {
 
   async upsertProducts(products) {
     if (products.length === 0) return;
-    const existingProducts = await this.selectAll("crm_produtos", {
-      select: "uniplus_id,recompra_ativa,dias_recompra_padrao",
-    });
+    const existingProducts = await this.selectWhereIn(
+      "crm_produtos",
+      "uniplus_id,recompra_ativa,dias_recompra_padrao",
+      "uniplus_id",
+      products.map((product) => product.id),
+    );
     const existingByExternalId = new Map(
       existingProducts.map((product) => [Number(product.uniplus_id), product]),
     );
@@ -573,9 +582,9 @@ class SupabaseTarget {
   async upsertSales(sales, items) {
     if (sales.length === 0) return;
     const [clients, sellers, products] = await Promise.all([
-      this.selectAll("crm_clientes", { select: "id,uniplus_id" }),
+      this.selectWhereIn("crm_clientes", "id,uniplus_id", "uniplus_id", sales.map((sale) => sale.clientId)),
       this.selectAll("crm_vendedores", { select: "id,uniplus_id" }),
-      this.selectAll("crm_produtos", { select: "id,uniplus_id,codigo,preco" }),
+      this.selectProductsForItems(items),
     ]);
     const clientIds = new Map(clients.map((row) => [Number(row.uniplus_id), row.id]));
     const sellerIds = new Map(sellers.map((row) => [Number(row.uniplus_id), row.id]));
@@ -606,7 +615,12 @@ class SupabaseTarget {
       "uniplus_id",
     );
 
-    const storedSales = await this.selectAll("crm_vendas", { select: "id,uniplus_id" });
+    const storedSales = await this.selectWhereIn(
+      "crm_vendas",
+      "id,uniplus_id",
+      "uniplus_id",
+      sales.map((sale) => sale.id),
+    );
     const saleIds = new Map(storedSales.map((row) => [Number(row.uniplus_id), row.id]));
 
     await this.removeStaleSaleItems(sales, items, saleIds);
@@ -648,8 +662,8 @@ class SupabaseTarget {
     if (importedSaleIds.size === 0) return;
 
     const [storedItems, alerts] = await Promise.all([
-      this.selectAll("crm_itens_venda", { select: "id,uniplus_id,venda_id" }),
-      this.selectAll("crm_alertas_recompra", { select: "item_venda_id" }),
+      this.selectWhereIn("crm_itens_venda", "id,uniplus_id,venda_id", "venda_id", [...importedSaleIds]),
+      this.selectWhereIn("crm_alertas_recompra", "item_venda_id", "venda_id", [...importedSaleIds]),
     ]);
     const expectedSaleByItemId = new Map(
       items.map((item) => [item.id, saleIds.get(item.saleId)]),
@@ -679,10 +693,12 @@ class SupabaseTarget {
     }
 
     const expectedSaleIds = new Set(sales.map((sale) => sale.id));
+    // As duas condicoes de data precisam ir juntas: num objeto, a segunda chave
+    // "data_venda" sobrescrevia a primeira e a limpeza olhava todas as vendas
+    // anteriores ao fim da janela, nao so as da janela.
     const storedSales = await this.selectAll("crm_vendas", {
       select: "id,uniplus_id,data_venda",
-      data_venda: `gte.${dateWindow.from}`,
-      data_venda: `lt.${dateWindow.to}`,
+      and: `(data_venda.gte.${dateWindow.from},data_venda.lt.${dateWindow.to})`,
     });
     const staleSales = storedSales.filter((sale) =>
       sale.uniplus_id !== null &&
@@ -721,7 +737,12 @@ class SupabaseTarget {
 
   async saveIgnoredSales(ignoredSales) {
     if (ignoredSales.length === 0) return;
-    const existing = await this.selectAll("crm_vendas_ignoradas", { select: "uniplus_venda_id" });
+    const existing = await this.selectWhereIn(
+      "crm_vendas_ignoradas",
+      "uniplus_venda_id",
+      "uniplus_venda_id",
+      ignoredSales.map((sale) => sale.saleId),
+    );
     const existingIds = new Set(existing.flatMap((row) => row.uniplus_venda_id === null ? [] : [Number(row.uniplus_venda_id)]));
     const rows = ignoredSales.filter((sale) => !existingIds.has(sale.saleId));
     if (rows.length === 0) return;
@@ -752,6 +773,43 @@ class SupabaseTarget {
 
   async select(table, query = {}) {
     return this.request(table, { query });
+  }
+
+  // Busca so as linhas cujo `column` esta em `values`, em blocos para a URL nao estourar.
+  async selectWhereIn(table, select, column, values) {
+    const unique = [...new Set(values.filter((value) => value !== null && value !== undefined && value !== ""))];
+    const rows = [];
+    for (const chunk of chunkRows(unique, IN_FILTER_CHUNK_SIZE)) {
+      rows.push(...(await this.selectAll(table, { select, [column]: `in.(${chunk.map(formatInFilterValue).join(",")})` })));
+    }
+    return rows;
+  }
+
+  // Produtos dos itens do lote, por id do Uniplus e por codigo (o item resolve
+  // primeiro pelo codigo). Se algum item ainda ficar sem produto (codigo gravado
+  // com outra caixa/espacos), cai para a tabela inteira como antes: nunca perde item.
+  async selectProductsForItems(items) {
+    const select = "id,uniplus_id,codigo,preco";
+    const codes = items.flatMap((item) => {
+      const raw = String(item.productCode ?? "").trim();
+      return raw ? [raw, raw.toUpperCase()] : [];
+    });
+    const [byId, byCode] = await Promise.all([
+      this.selectWhereIn("crm_produtos", select, "uniplus_id", items.map((item) => item.productId)),
+      this.selectWhereIn("crm_produtos", select, "codigo", codes),
+    ]);
+    const products = [...new Map([...byId, ...byCode].map((row) => [row.id, row])).values()];
+
+    const productIds = new Map(products.map((row) => [Number(row.uniplus_id), row.id]));
+    const productIdsByCode = new Map(
+      products.flatMap((row) => {
+        const code = normalizeProductCode(row.codigo);
+        return code ? [[code, row.id]] : [];
+      }),
+    );
+    const allResolved = items.every((item) => resolveProductRowId(item, productIds, productIdsByCode));
+    if (allResolved) return products;
+    return this.selectAll("crm_produtos", { select });
   }
 
   async selectAll(table, query = {}) {
@@ -930,6 +988,14 @@ function completeRow(row) {
   return Object.fromEntries(
     Object.entries(row).map(([key, value]) => [key, value === undefined ? null : value]),
   );
+}
+
+// Valor dentro de in.(...) do PostgREST: numeros e uuids puros; texto entre aspas.
+function formatInFilterValue(value) {
+  if (typeof value === "number") return String(value);
+  const text = String(value);
+  if (/^[0-9a-f-]{36}$/i.test(text) || /^\d+$/.test(text)) return text;
+  return `"${text.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
 function chunkRows(rows, size) {
