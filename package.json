@@ -20,7 +20,10 @@
     "sync:uniplus:auto": "node scripts/hennder-sync.mjs --since auto --apply && node scripts/hennder-catalog-sync.mjs --apply",
     "sync:uniplus:catalogo": "node scripts/hennder-catalog-sync.mjs --apply",
     "sync:uniplus:reconcile": "node scripts/hennder-sync-reconcile.mjs",
-    "notifications:dispatch": "node scripts/dispatch-crm-notifications.mjs"
+    "notifications:dispatch": "node scripts/dispatch-crm-notifications.mjs",
+    "whatsapp:simular": "node scripts/whatsapp-webhook-simulate.mjs",
+    "db:migrar": "node scripts/db-migrate.mjs",
+    "db:criar-admin": "node scripts/db-criar-admin.mjs"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-web": "^0.78.0",

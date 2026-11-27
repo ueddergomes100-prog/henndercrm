@@ -94,15 +94,15 @@ export default function CatalogClient() {
   }, [result]);
 
   return (
-    <main className="min-h-screen bg-[#f6f7fb] text-[#181227]">
-      <header className="border-b border-[#e7e2ef] bg-white">
+    <main className="min-h-screen bg-surface-2 text-ink">
+      <header className="border-b border-line bg-surface">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
               aria-label="Voltar ao CRM"
               title="Voltar ao CRM"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#ded7ea] text-[#541ea6] transition hover:bg-[#f5f0fe]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line text-brand transition hover:bg-brand-tint"
             >
               <ArrowLeft size={19} />
             </Link>
@@ -115,19 +115,19 @@ export default function CatalogClient() {
               className="h-9 w-auto object-contain"
             />
           </div>
-          <p className="truncate text-sm font-semibold text-[#6f6788]">Consulta pública</p>
+          <p className="truncate text-sm font-semibold text-muted">Consulta pública</p>
         </div>
       </header>
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 sm:py-8">
-        <div className="flex flex-col gap-5 border-b border-[#ded7ea] pb-6 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-5 border-b border-line pb-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-black uppercase text-[#7a35e8]">Uniplus</p>
-            <h1 className="mt-1 text-2xl font-black text-[#181227] sm:text-3xl">Catálogo de estoque</h1>
-            <p className="mt-2 text-sm text-[#6f6788]">Estoque atual e preço de venda sincronizados.</p>
+            <p className="text-xs font-black uppercase text-brand">Uniplus</p>
+            <h1 className="mt-1 text-2xl font-black text-ink sm:text-3xl">Catálogo de estoque</h1>
+            <p className="mt-2 text-sm text-muted">Estoque atual e preço de venda sincronizados.</p>
           </div>
-          <div className="flex items-center gap-2 text-sm text-[#6f6788]">
-            <PackageSearch size={18} className="text-[#7a35e8]" />
+          <div className="flex items-center gap-2 text-sm text-muted">
+            <PackageSearch size={18} className="text-brand" />
             <span className="font-semibold">{result?.total?.toLocaleString("pt-BR") ?? "-"} produtos</span>
           </div>
         </div>
@@ -135,7 +135,7 @@ export default function CatalogClient() {
         <section className="py-6" aria-label="Pesquisa do catálogo">
           <label htmlFor="catalog-search" className="sr-only">Buscar produto</label>
           <div className="relative max-w-2xl">
-            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#7a35e8]" size={20} />
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-brand" size={20} />
             <input
               id="catalog-search"
               type="search"
@@ -143,7 +143,7 @@ export default function CatalogClient() {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="ração+20kg+quatree"
               autoComplete="off"
-              className="h-12 w-full rounded-lg border border-[#d8d0e5] bg-white pl-12 pr-12 text-base font-semibold text-[#181227] shadow-sm outline-none placeholder:font-normal placeholder:text-[#9b8fb5] focus:border-[#7a35e8] focus:ring-4 focus:ring-[#7a35e8]/10"
+              className="h-12 w-full rounded-lg border border-line-2 bg-surface pl-12 pr-12 text-base font-semibold text-ink shadow-sm outline-none placeholder:font-normal placeholder:text-[#9b8fb5] focus:border-brand focus:ring-4 focus:ring-brand/15"
             />
             {query && (
               <button
@@ -151,7 +151,7 @@ export default function CatalogClient() {
                 onClick={() => setQuery("")}
                 aria-label="Limpar pesquisa"
                 title="Limpar pesquisa"
-                className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-[#6f6788] hover:bg-[#f5f0fe] hover:text-[#541ea6]"
+                className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-brand-tint hover:text-brand"
               >
                 <X size={18} />
               </button>
@@ -160,34 +160,34 @@ export default function CatalogClient() {
         </section>
 
         {!result?.catalogComplete && !loading && !error && (
-          <div className="mb-4 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="mb-4 flex items-start gap-3 rounded-lg border border-warn-line bg-warn-soft p-4 text-sm text-warn">
             <CircleAlert className="mt-0.5 shrink-0" size={18} />
             <p>O catálogo completo ainda aguarda a primeira sincronização de estoque do Uniplus.</p>
           </div>
         )}
 
-        <section className="overflow-hidden rounded-lg border border-[#e1dbea] bg-white shadow-sm" aria-busy={loading}>
-          <div className="flex min-h-12 items-center justify-between gap-4 border-b border-[#ece7f3] px-4">
-            <p className="text-sm font-bold text-[#4a4363]">{range}</p>
-            {loading && <LoaderCircle className="animate-spin text-[#7a35e8]" size={19} />}
+        <section className="overflow-hidden rounded-lg border border-line bg-surface shadow-sm" aria-busy={loading}>
+          <div className="flex min-h-12 items-center justify-between gap-4 border-b border-line px-4">
+            <p className="text-sm font-bold text-ink-2">{range}</p>
+            {loading && <LoaderCircle className="animate-spin text-brand" size={19} />}
           </div>
 
           {error ? (
             <div className="flex min-h-64 flex-col items-center justify-center px-6 text-center">
-              <CircleAlert size={30} className="text-red-500" />
-              <p className="mt-3 font-bold text-[#181227]">Falha na consulta</p>
-              <p className="mt-1 max-w-lg text-sm text-[#6f6788]">{error}</p>
+              <CircleAlert size={30} className="text-lost" />
+              <p className="mt-3 font-bold text-ink">Falha na consulta</p>
+              <p className="mt-1 max-w-lg text-sm text-muted">{error}</p>
             </div>
           ) : !loading && result?.items.length === 0 ? (
             <div className="flex min-h-64 flex-col items-center justify-center px-6 text-center">
-              <PackageSearch size={32} className="text-[#9a68f1]" />
-              <p className="mt-3 font-bold text-[#181227]">Nenhum produto encontrado</p>
+              <PackageSearch size={32} className="text-brand" />
+              <p className="mt-3 font-bold text-ink">Nenhum produto encontrado</p>
             </div>
           ) : (
             <>
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full table-fixed border-collapse text-left text-sm">
-                  <thead className="bg-[#faf8fe] text-xs font-black uppercase text-[#6f6788]">
+                  <thead className="bg-surface-2 text-xs font-black uppercase text-muted">
                     <tr>
                       <th className="w-36 px-4 py-3">Código</th>
                       <th className="px-4 py-3">Produto</th>
@@ -197,30 +197,30 @@ export default function CatalogClient() {
                   </thead>
                   <tbody className={loading ? "opacity-55" : undefined}>
                     {(result?.items ?? []).map((item) => (
-                      <tr key={item.id} className="border-t border-[#f0edf5] hover:bg-[#faf8fe]">
-                        <td className="px-4 py-3 font-mono text-xs font-bold text-[#6f6788]">{item.code || item.uniplusId}</td>
-                        <td className="px-4 py-3 font-bold text-[#252935]">{item.name}</td>
-                        <td className="px-4 py-3 text-right font-black text-[#252935]">{formatStock(item.stock)}</td>
-                        <td className="px-4 py-3 text-right font-black text-[#541ea6]">{formatPrice(item.salePrice)}</td>
+                      <tr key={item.id} className="border-t border-line hover:bg-surface-2">
+                        <td className="px-4 py-3 font-mono text-xs font-bold text-muted">{item.code || item.uniplusId}</td>
+                        <td className="px-4 py-3 font-bold text-ink">{item.name}</td>
+                        <td className="px-4 py-3 text-right font-black text-ink">{formatStock(item.stock)}</td>
+                        <td className="px-4 py-3 text-right font-black text-brand">{formatPrice(item.salePrice)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
 
-              <div className={`divide-y divide-[#ece7f3] md:hidden ${loading ? "opacity-55" : ""}`}>
+              <div className={`divide-y divide-line md:hidden ${loading ? "opacity-55" : ""}`}>
                 {(result?.items ?? []).map((item) => (
                   <article key={item.id} className="p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="break-words font-bold text-[#252935]">{item.name}</p>
-                        <p className="mt-1 font-mono text-xs font-bold text-[#7b718e]">{item.code || item.uniplusId}</p>
+                        <p className="break-words font-bold text-ink">{item.name}</p>
+                        <p className="mt-1 font-mono text-xs font-bold text-muted">{item.code || item.uniplusId}</p>
                       </div>
-                      <p className="shrink-0 font-black text-[#541ea6]">{formatPrice(item.salePrice)}</p>
+                      <p className="shrink-0 font-black text-brand">{formatPrice(item.salePrice)}</p>
                     </div>
-                    <div className="mt-3 flex items-center justify-between border-t border-[#f0edf5] pt-3 text-sm">
-                      <span className="text-[#6f6788]">Estoque</span>
-                      <span className="font-black text-[#252935]">{formatStock(item.stock)}</span>
+                    <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm">
+                      <span className="text-muted">Estoque</span>
+                      <span className="font-black text-ink">{formatStock(item.stock)}</span>
                     </div>
                   </article>
                 ))}
@@ -228,8 +228,8 @@ export default function CatalogClient() {
             </>
           )}
 
-          <footer className="flex min-h-14 items-center justify-between gap-3 border-t border-[#ece7f3] px-4">
-            <p className="text-sm font-bold text-[#6f6788]">Página {result?.page ?? page} de {result?.totalPages ?? 1}</p>
+          <footer className="flex min-h-14 items-center justify-between gap-3 border-t border-line px-4">
+            <p className="text-sm font-bold text-muted">Página {result?.page ?? page} de {result?.totalPages ?? 1}</p>
             <div className="flex gap-2">
               <button
                 type="button"
@@ -237,7 +237,7 @@ export default function CatalogClient() {
                 disabled={loading || page <= 1}
                 aria-label="Página anterior"
                 title="Página anterior"
-                className="flex h-9 w-9 items-center justify-center rounded-md border border-[#d8d0e5] text-[#541ea6] transition hover:bg-[#f5f0fe] disabled:cursor-not-allowed disabled:opacity-35"
+                className="flex h-9 w-9 items-center justify-center rounded-md border border-line-2 text-brand transition hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -247,7 +247,7 @@ export default function CatalogClient() {
                 disabled={loading || page >= (result?.totalPages ?? 1)}
                 aria-label="Próxima página"
                 title="Próxima página"
-                className="flex h-9 w-9 items-center justify-center rounded-md border border-[#d8d0e5] text-[#541ea6] transition hover:bg-[#f5f0fe] disabled:cursor-not-allowed disabled:opacity-35"
+                className="flex h-9 w-9 items-center justify-center rounded-md border border-line-2 text-brand transition hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <ChevronRight size={18} />
               </button>

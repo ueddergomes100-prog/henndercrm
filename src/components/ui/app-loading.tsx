@@ -18,7 +18,8 @@ import {
 } from "react";
 import { LoadingCoordinator } from "@/lib/loading-coordinator.mjs";
 
-const LOTTIE_SOURCE = "/lottie/loading.lottie";
+// Gerado por scripts/gerar-lotties.mjs nas cores da marca.
+const LOTTIE_SOURCE = "/lottie/carregando.json";
 const INITIAL_STATE = {
   visible: false,
   activeCount: 0,

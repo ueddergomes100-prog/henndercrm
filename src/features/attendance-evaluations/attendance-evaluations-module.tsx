@@ -103,20 +103,21 @@ type AttendanceEvaluationsModuleProps = {
 type DashboardTab = "visao-geral" | "comentarios" | "administracao";
 type DrawerKind = "filters" | "settings" | "seller" | null;
 
+// Tokens no formato dos componentes de src/components/ui, ligados a paleta global.
 const evaluationVisualTokens = {
-  "--background": "Canvas",
-  "--foreground": "CanvasText",
-  "--card": "color-mix(in srgb, Canvas 98%, CanvasText 2%)",
-  "--popover": "Canvas",
-  "--popover-foreground": "CanvasText",
-  "--muted": "color-mix(in srgb, CanvasText 5%, Canvas)",
-  "--muted-foreground": "color-mix(in srgb, CanvasText 58%, Canvas)",
-  "--border": "color-mix(in srgb, CanvasText 12%, Canvas)",
-  "--primary": "light-dark(var(--color-blue-700), var(--color-cyan-400))",
-  "--secondary": "light-dark(var(--color-emerald-700), var(--color-emerald-400))",
-  "--accent": "light-dark(var(--color-cyan-700), var(--color-blue-400))",
-  "--destructive": "light-dark(var(--color-red-700), var(--color-red-400))",
-  "--ring": "var(--primary)",
+  "--background": "var(--surface)",
+  "--foreground": "var(--ink)",
+  "--card": "var(--surface)",
+  "--popover": "var(--surface)",
+  "--popover-foreground": "var(--ink)",
+  "--muted": "var(--surface-2)",
+  "--muted-foreground": "var(--ink-muted)",
+  "--border": "var(--line)",
+  "--primary": "var(--brand)",
+  "--secondary": "var(--ok)",
+  "--accent": "var(--series-3)",
+  "--destructive": "var(--lost)",
+  "--ring": "var(--brand)",
 } as CSSProperties;
 
 const defaultFilters: AttendanceEvaluationFilters = {

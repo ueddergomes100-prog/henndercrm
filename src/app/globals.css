@@ -1,102 +1,238 @@
 @import "tailwindcss";
 
+/* ===========================================================================
+   Hennder CRM — identidade "Verde Shopping Rural" (escolhida em 25/11/2026).
+   Desenho no estilo do modelo desktop-10 aprovado no Hennder ERP: Figtree,
+   menu em cartao flutuante, cartoes de raio 18, cor viva chapada na acao.
+
+   Regra de ouro (herdada do Portal Shopping Rural): o amarelo-brinco e usado
+   com parcimonia — item ativo do menu, foco e destaques pontuais. O resto e
+   verde-pasto e cinza galvanizado.
+
+   As telas usam SO os tokens abaixo (bg-surface, text-ink, border-line...).
+   O tema escuro troca os valores; nenhuma classe precisa de variante dark:.
+   =========================================================================== */
+
 :root {
-  --background: #02040a;
-  --foreground: #f8fafc;
+  /* superficies */
+  --canvas: #f1f5ef;
+  --surface: #ffffff;
+  --field: #f7faf5;
+  --surface-2: #eaf1e7;
+  --surface-3: #dfe9db;
 
-  /* Identidade Hennder Company — extraida da logo oficial.
-     Roxo #7a35e8 e grafite #252935 sao as duas cores da marca. */
-  --brand-purple-50: #f5f0fe;
-  --brand-purple-100: #e9ddfd;
-  --brand-purple-200: #d2bcfa;
-  --brand-purple-300: #b795f6;
-  --brand-purple-400: #9a68f1;
-  --brand-purple-500: #7a35e8;
-  --brand-purple-600: #6827cd;
-  --brand-purple-700: #541ea6;
-  --brand-purple-800: #3f1780;
-  --brand-purple-900: #2b1057;
+  /* tinta */
+  --ink: #0f1f17;
+  --ink-2: #33453a;
+  --ink-muted: #4f6356;
+  --faint: #6b7d71;
 
-  --brand-ink-950: #0b0713;
-  --brand-ink-900: #110c1d;
-  --brand-ink-800: #181227;
-  --brand-ink-700: #221a36;
-  --brand-ink-600: #2e2445;
-  --brand-graphite: #252935;
+  /* linhas */
+  --line: #dde6da;
+  --line-2: #bccab8;
 
-  /* ---- Paleta de dados ----
-     Derivada por enumeracao e medida com o validador do metodo dataviz.
-     Documentada em brand-source/paleta-dados.md. A ORDEM dos slots e o
-     mecanismo de seguranca para daltonismo: nao reordene sem revalidar.
-     Pior par adjacente: ΔE 9.1 (CVD) / 19.6 (visao normal). */
-  --series-1: #7a35e8; /* violeta — a cor da marca */
-  --series-2: #eb6834; /* laranja */
-  --series-3: #1baf7a; /* turquesa */
-  --series-4: #eda100; /* amarelo */
-  --series-5: #e87ba4; /* magenta */
-  --series-6: #008300; /* verde */
+  /* marca: verde-pasto */
+  --brand: #00783d;
+  --brand-strong: #003b20;
+  --brand-soft: #d6ecdd;
+  --brand-tint: #edf6ef;
+
+  /* acao principal (texto branco: 5,3:1) */
+  --action: #00783d;
+  --action-hover: #005f31;
+  --on-action: #ffffff;
+
+  /* amarelo-brinco: so destaque */
+  --sun: #ffe500;
+  --sun-soft: #fff7bf;
+  --on-sun: #003b20;
+
+  /* faixa escura da marca (menu recolhido, cabecalhos de destaque, login) */
+  --band-from: #00321a;
+  --band-via: #00512a;
+  --band-to: #007a3b;
+
+  /* status: significado fixo, sempre com rotulo ou icone */
+  --ok: #1d6a3e;
+  --ok-soft: #e1f2e7;
+  --ok-line: #a9d6b8;
+  --warn: #6f4800;
+  --warn-soft: #fcf1d3;
+  --warn-line: #e8cb7c;
+  --risk: #9a3a12;
+  --risk-soft: #fde7dc;
+  --risk-line: #f0b79c;
+  --lost: #9c2b1f;
+  --lost-soft: #fbe5e1;
+  --lost-line: #ebb4ab;
+  --info: #1f5784;
+  --info-soft: #e4eef7;
+  --info-line: #b8cfe4;
+
+  --shadow-card: 0 12px 28px rgba(0, 59, 32, 0.07);
+  --shadow-pop: 0 24px 60px rgba(0, 40, 20, 0.18);
+  --scrim: rgba(4, 18, 10, 0.55);
+
+  /* movimento: uma curva e uma mola para o sistema inteiro */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-menu: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* ---- Paleta de dados (graficos) ----
+     Slot 1 e o verde da marca; a ordem saiu da enumeracao das 5.040
+     permutacoes com o validador do metodo dataviz (brand-source/paleta-dados.md).
+     A ORDEM e o mecanismo de seguranca para daltonismo: nao reordene sem revalidar.
+     Pior par adjacente: ΔE 16,3 (CVD) / 19,6 (visao normal). */
+  --series-1: #00783d; /* verde (marca) */
+  --series-2: #7a35e8; /* violeta */
+  --series-3: #e87ba4; /* magenta — abaixo de 3:1 no branco: rotulo obrigatorio */
+  --series-4: #eda100; /* amarelo — abaixo de 3:1 no branco: rotulo obrigatorio */
+  --series-5: #1a93b8; /* ciano */
+  --series-6: #eb6834; /* laranja */
   --series-7: #2a78d6; /* azul */
   --series-8: #e34948; /* vermelho */
 
-  /* Sequencial (magnitude) na hue da marca */
-  --seq-100: #fab5ff;
-  --seq-200: #df97ff;
-  --seq-300: #c073ff;
-  --seq-400: #a34cff;
-  --seq-500: #850aff;
-  --seq-600: #6700e0;
-  --seq-700: #4d00b7;
+  /* Sequencial (magnitude) na matiz do verde. Ordinal: 200-600 no claro. */
+  --seq-100: #6dd08d;
+  --seq-200: #52b675;
+  --seq-300: #369d5d;
+  --seq-400: #108446;
+  --seq-500: #016a35;
+  --seq-600: #035027;
+  --seq-700: #01381a;
 
-  /* Status — escala reservada. Nunca vira "serie 4"; sempre com icone + rotulo. */
-  --status-good: #0ca30c;
-  --status-warning: #fab219;
-  --status-serious: #ec835a;
+  --status-good: #1d8a4c;
+  --status-warning: #e0a000;
+  --status-serious: #e8743f;
   --status-critical: #d03b3b;
 
-  /* Superficie e tinta do grafico */
   --chart-surface: #ffffff;
-  --chart-plane: #faf8fe;
-  --chart-ink: #161122;
-  --chart-ink-2: #4a4363;
-  --chart-muted: #6f6788;
-  --chart-grid: #ece7f5;
-  --chart-axis: #cfc7de;
-  --chart-diverging-mid: #f1eff6;
+  --chart-plane: #f7faf5;
+  --chart-ink: #0f1f17;
+  --chart-ink-2: #33453a;
+  --chart-muted: #4f6356;
+  --chart-grid: #e6ede3;
+  --chart-axis: #c9d6c5;
+  --chart-diverging-mid: #eef2ec;
+
+  --background: var(--canvas);
+  --foreground: var(--ink);
 }
 
-/* Steps do modo escuro: mesmas oito familias, mesma ordem, re-escalonadas para a
-   superficie escura. Medido: adjacente ΔE 8.4 (CVD) / 19.3 (visao normal),
-   todos os slots >= 3:1 sobre #181227. */
 [data-theme="dark"] {
-  --series-1: #8a53ee;
-  --series-2: #d95926;
-  --series-3: #199e70;
+  --canvas: #07130c;
+  --surface: #0d1f15;
+  --field: #0a1a11;
+  --surface-2: #13291d;
+  --surface-3: #1a3426;
+
+  --ink: #eef5ef;
+  --ink-2: #c3d3c7;
+  --ink-muted: #9db3a3;
+  --faint: #7f9686;
+
+  --line: #1d3a2a;
+  --line-2: #2a5038;
+
+  --brand: #5fd18f;
+  --brand-strong: #b9dfc3;
+  --brand-soft: #1b4a31;
+  --brand-tint: #102a1c;
+
+  --action: #00873f;
+  --action-hover: #00964a;
+  --on-action: #ffffff;
+
+  --sun-soft: #3a3410;
+  --on-sun: #fff7bf;
+
+  --ok: #6ee7a8;
+  --ok-soft: #0f3322;
+  --ok-line: #1f5a3c;
+  --warn: #fbbf24;
+  --warn-soft: #3a2c08;
+  --warn-line: #6b5112;
+  --risk: #fb9a6f;
+  --risk-soft: #3d1d10;
+  --risk-line: #6e3720;
+  --lost: #fca5a5;
+  --lost-soft: #3d1515;
+  --lost-line: #6e2a2a;
+  --info: #93c5fd;
+  --info-soft: #10263d;
+  --info-line: #24496e;
+
+  --shadow-card: 0 12px 28px rgba(0, 0, 0, 0.38);
+  --shadow-pop: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --scrim: rgba(0, 0, 0, 0.62);
+
+  /* Mesmas familias, mesma ordem, steps do escuro. Medido contra #0d1f15:
+     adjacente ΔE 13,2 (CVD) / 19,3 (visao normal), todos >= 3:1.
+     Ordinal da rampa sequencial no escuro: 100-500. */
+  --series-1: #0f8a47;
+  --series-2: #8a53ee;
+  --series-3: #d55181;
   --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #0a9b0a;
+  --series-5: #2aa3c9;
+  --series-6: #d95926;
   --series-7: #3987e5;
   --series-8: #e66767;
 
-  --chart-surface: #181227;
-  --chart-plane: #110c1d;
-  --chart-ink: #f5f0fe;
-  --chart-ink-2: #c4bad8;
-  --chart-muted: #9b8fb5;
-  --chart-grid: #2a2140;
-  --chart-axis: #3a2f55;
-  --chart-diverging-mid: #2e2445;
-}
+  --chart-surface: #0d1f15;
+  --chart-plane: #0a1a11;
+  --chart-ink: #eef5ef;
+  --chart-ink-2: #c3d3c7;
+  --chart-muted: #9db3a3;
+  --chart-grid: #1a3426;
+  --chart-axis: #2a5038;
+  --chart-diverging-mid: #1a3426;
 
-[data-theme="dark"] {
-  --background: #030303;
-  --foreground: #f8fafc;
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--ink-muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-tint: var(--brand-tint);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
+  --color-sun: var(--sun);
+  --color-sun-soft: var(--sun-soft);
+  --color-on-sun: var(--on-sun);
+  --color-band: var(--band-from);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-line: var(--ok-line);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-risk: var(--risk);
+  --color-risk-soft: var(--risk-soft);
+  --color-risk-line: var(--risk-line);
+  --color-lost: var(--lost);
+  --color-lost-soft: var(--lost-soft);
+  --color-lost-line: var(--lost-line);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --ease-out: var(--ease-out);
+  --font-sans: var(--font-figtree);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -105,18 +241,12 @@ html {
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
-}
-
-body::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(135deg, rgba(43, 16, 87, 0.98) 0%, rgba(84, 30, 166, 0.9) 48%, rgba(11, 7, 19, 1) 100%);
-  content: "";
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-figtree), system-ui, sans-serif;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
 }
 
 button,
@@ -130,438 +260,19 @@ button {
   cursor: pointer;
 }
 
+/* Foco do teclado em amarelo-brinco com anel verde: visivel nos dois temas. */
 button:focus-visible,
+a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgba(154, 104, 241, 0.45);
+  outline: 3px solid color-mix(in srgb, var(--brand) 45%, transparent);
   outline-offset: 2px;
 }
 
-/* O gradiente fica no proprio elemento, nao num ::before absoluto.
-   O menu e um container de rolagem: um pseudo-elemento com inset:0 rola junto
-   com o conteudo e, ao descer a lista, sai de vista e revela o fundo cru por
-   baixo. Como background do elemento ele fica preso a caixa e cobre sempre. */
-.crm-sidebar {
-  background:
-    radial-gradient(circle at 12% 8%, rgba(154, 104, 241, 0.26), transparent 24%),
-    linear-gradient(180deg, #2b1057 0%, #1f0c40 52%, #150a2c 100%)
-    #1f0c40 !important;
-}
-
-/* Barra de rolagem propria: a padrao do sistema entra clara e larga demais
-   contra o roxo escuro. Vale para o menu do desktop e o gaveta do mobile. */
-.crm-sidebar {
-  scrollbar-color: rgba(154, 104, 241, 0.55) transparent;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-}
-
-.crm-sidebar::-webkit-scrollbar {
-  width: 6px;
-}
-
-.crm-sidebar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.crm-sidebar::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(154, 104, 241, 0.55);
-}
-
-.crm-sidebar::-webkit-scrollbar-thumb:hover {
-  background: rgba(183, 149, 246, 0.75);
-}
-
-.crm-sidebar > div:first-of-type p:first-child {
-  color: #fff;
-}
-
-.crm-sidebar > div:first-of-type p:last-child {
-  color: #c4bad8;
-}
-
-.crm-mobile-sidebar {
-  -webkit-overflow-scrolling: touch;
-}
-
-.crm-kpi {
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-/* Os quatro primeiros KPIs sao um gradiente de saude da carteira
-   (ativo -> atencao -> risco -> perdido), entao vestem a escala de STATUS, nao
-   slots categoricos: a cor precisa dizer "bom/ruim", e um cliente em risco nunca
-   pode aparecer em verde. Os dois ultimos sao metricas neutras e ficam na marca.
-   Todos os gradientes passam 4.5:1 com o texto branco nas duas pontas. */
-.crm-kpi-1 { /* clientes ativos — good */
-  background: linear-gradient(135deg, #0b6b2e, #12833a);
-  box-shadow: 0 10px 28px rgba(11, 107, 46, 0.24);
-}
-
-.crm-kpi-2 { /* em atencao — warning */
-  background: linear-gradient(135deg, #8a5600, #a86800);
-  box-shadow: 0 10px 28px rgba(138, 86, 0, 0.24);
-}
-
-.crm-kpi-3 { /* em risco — serious */
-  background: linear-gradient(135deg, #a33f18, #c2521f);
-  box-shadow: 0 10px 28px rgba(163, 63, 24, 0.24);
-}
-
-.crm-kpi-4 { /* clientes perdidos — critical */
-  background: linear-gradient(135deg, #8f1f1f, #ab2828);
-  box-shadow: 0 10px 28px rgba(143, 31, 31, 0.24);
-}
-
-.crm-kpi-5 { /* potencial perdido — metrica neutra */
-  background: linear-gradient(135deg, #541ea6, #7a35e8);
-  box-shadow: 0 10px 28px rgba(84, 30, 166, 0.28);
-}
-
-.crm-kpi-6 { /* qualidade da base — metrica neutra */
-  background: linear-gradient(135deg, #3f1780, #6827cd);
-  box-shadow: 0 10px 28px rgba(63, 23, 128, 0.26);
-}
-
-/* ===========================================================================
-   Remapeamento da cor de marca legada.
-   O sistema nasceu em azul/ciano porque a logo oficial ainda nao existia. Essas
-   classes carregavam o papel de MARCA, entao sao remapeadas para o roxo.
-   Verde, ambar e vermelho ficam intactos de proposito: sao cores de STATUS,
-   com significado reservado, e nunca devem seguir o tema.
-   Escopado em .crm-app para nao vazar para a tela de login.
-   =========================================================================== */
-
-/* -- superficies -- */
-.crm-app .bg-blue-50,
-.crm-app .bg-cyan-50,
-.crm-app .bg-cyan-50\/70,
-.crm-app .bg-\[\#f8fbff\],
-.crm-app .bg-\[\#f1f8ff\],
-.crm-app .bg-\[\#f3f8fd\],
-.crm-app .bg-\[\#f5faff\],
-.crm-app .bg-\[\#f7fbff\],
-.crm-app .bg-\[\#e7f4ff\] {
-  background-color: #f7f3fe;
-}
-
-.crm-app .bg-blue-100,
-.crm-app .bg-cyan-100 {
-  background-color: #e9ddfd;
-}
-
-.crm-app .bg-cyan-400 {
-  background-color: var(--brand-purple-500);
-}
-
-.crm-app .hover\:bg-cyan-50:hover,
-.crm-app .hover\:bg-cyan-50\/60:hover,
-.crm-app .hover\:bg-blue-50:hover {
-  background-color: #f5f0fe;
-}
-
-.crm-app .hover\:bg-cyan-300:hover {
-  background-color: var(--brand-purple-300);
-}
-
-/* -- texto -- */
-.crm-app .text-\[\#0753a6\],
-.crm-app .text-blue-700,
-.crm-app .text-blue-800,
-.crm-app .text-cyan-600,
-.crm-app .text-cyan-700,
-.crm-app .text-cyan-800,
-.crm-app .text-cyan-900 {
-  color: var(--brand-purple-700);
-}
-
-.crm-app .text-\[\#123252\],
-.crm-app .text-\[\#18334d\] {
-  color: #1d1730;
-}
-
-.crm-app .text-blue-100,
-.crm-app .text-cyan-100,
-.crm-app .text-cyan-200\/80 {
-  color: var(--brand-purple-200);
-}
-
-/* -- bordas e divisores -- */
-.crm-app .border-blue-50,
-.crm-app .divide-blue-50 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #f0eafb;
-}
-
-.crm-app .border-blue-100,
-.crm-app .border-cyan-100,
-.crm-app .divide-blue-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #e4dcf3;
-}
-
-.crm-app .border-blue-200,
-.crm-app .border-cyan-200 {
-  border-color: var(--brand-purple-200);
-}
-
-.crm-app .border-cyan-300,
-.crm-app .border-cyan-300\/25 {
-  border-color: var(--brand-purple-300);
-}
-
-.crm-app .border-cyan-400,
-.crm-app .border-cyan-500 {
-  border-color: var(--brand-purple-400);
-}
-
-.crm-app .hover\:border-cyan-200:hover,
-.crm-app .hover\:border-cyan-300:hover,
-.crm-app .hover\:border-cyan-400:hover {
-  border-color: var(--brand-purple-400);
-}
-
-.crm-app .focus\:border-cyan-400:focus,
-.crm-app .focus\:border-cyan-500:focus {
-  border-color: var(--brand-purple-500);
-}
-
-.crm-app .ring-cyan-100 {
-  --tw-ring-color: var(--brand-purple-100);
-}
-
-.crm-app .ring-cyan-400 {
-  --tw-ring-color: var(--brand-purple-400);
-}
-
-/* O escuro tambem e da marca: nada de preto neutro — a base carrega um leve
-   viés violeta, coerente com o roxo, e a superficie do grafico e a mesma
-   #181227 contra a qual a paleta foi validada. */
-[data-theme="dark"] .crm-app {
-  background: var(--brand-ink-950) !important;
-  color: #f5f0fe;
-}
-
-[data-theme="dark"] .crm-content {
-  background: linear-gradient(145deg, #0b0713 0%, #100b1c 54%, #150f24 100%) !important;
-}
-
-[data-theme="dark"] .crm-topbar {
-  border-color: rgba(122, 53, 232, 0.28) !important;
-  background: rgba(17, 12, 29, 0.97) !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.52);
-  backdrop-filter: blur(18px);
-}
-
-[data-theme="dark"] .crm-sidebar {
-  background:
-    radial-gradient(circle at 12% 8%, rgba(154, 104, 241, 0.14), transparent 26%),
-    linear-gradient(180deg, #180f2c 0%, #110b1f 52%, #0b0713 100%)
-    #110b1f !important;
-}
-
-[data-theme="dark"] .crm-quick-actions-menu {
-  border-color: #2a2140 !important;
-  background: #101012 !important;
-  color: #f8fafc !important;
-}
-
-[data-theme="dark"] .crm-quick-action-item:hover,
-[data-theme="dark"] .crm-quick-action-item:focus-visible {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #f8fafc !important;
-}
-
-[data-theme="dark"] .crm-quick-action-item .text-slate-500 {
-  color: #94a3b8 !important;
-}
-
-[data-theme="dark"] .crm-app .bg-white,
-[data-theme="dark"] .crm-app .bg-white\/72,
-[data-theme="dark"] .crm-app .bg-white\/95 {
-  background-color: var(--chart-surface) !important;
-}
-
-[data-theme="dark"] .crm-app .bg-white\/10,
-[data-theme="dark"] .crm-app .bg-white\/12,
-[data-theme="dark"] .crm-app .bg-white\/16 {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-[data-theme="dark"] .crm-app .bg-\[\#f1f8ff\],
-[data-theme="dark"] .crm-app .bg-\[\#f3f8fd\],
-[data-theme="dark"] .crm-app .bg-\[\#f5faff\],
-[data-theme="dark"] .crm-app .bg-\[\#f7fbff\],
-[data-theme="dark"] .crm-app .bg-\[\#f8fbff\],
-[data-theme="dark"] .crm-app .bg-slate-50,
-[data-theme="dark"] .crm-app .bg-slate-100,
-[data-theme="dark"] .crm-app .bg-slate-200 {
-  background-color: #161618 !important;
-}
-
-[data-theme="dark"] .crm-app .bg-blue-100,
-[data-theme="dark"] .crm-app .bg-cyan-100 {
-  background-color: rgba(122, 53, 232, 0.22) !important;
-}
-
-[data-theme="dark"] .crm-app .bg-\[\#e7f4ff\],
-[data-theme="dark"] .crm-app .bg-blue-50,
-[data-theme="dark"] .crm-app .bg-cyan-50,
-[data-theme="dark"] .crm-app .bg-cyan-50\/70 {
-  background-color: rgba(122, 53, 232, 0.14) !important;
-}
-
-[data-theme="dark"] .crm-app .bg-orange-50,
-[data-theme="dark"] .crm-app .bg-orange-50\/45,
-[data-theme="dark"] .crm-app .bg-amber-50 {
-  background-color: rgba(245, 158, 11, 0.11) !important;
-}
-
-[data-theme="dark"] .crm-app .bg-amber-100,
-[data-theme="dark"] .crm-app .bg-amber-200 {
-  background-color: rgba(245, 158, 11, 0.18) !important;
-}
-
-[data-theme="dark"] .crm-app .bg-red-50 {
-  background-color: rgba(239, 68, 68, 0.12) !important;
-}
-
-[data-theme="dark"] .crm-app .bg-emerald-50 {
-  background-color: rgba(16, 185, 129, 0.12) !important;
-}
-
-[data-theme="dark"] .crm-app .bg-emerald-100 {
-  background-color: rgba(16, 185, 129, 0.18) !important;
-}
-
-[data-theme="dark"] .crm-app .text-slate-950,
-[data-theme="dark"] .crm-app .text-slate-900,
-[data-theme="dark"] .crm-app .text-slate-800,
-[data-theme="dark"] .crm-app .text-\[\#123252\],
-[data-theme="dark"] .crm-app .text-\[\#18334d\] {
-  color: #f8fafc !important;
-}
-
-[data-theme="dark"] .crm-app .text-slate-700,
-[data-theme="dark"] .crm-app .text-slate-600 {
-  color: #cbd5e1 !important;
-}
-
-[data-theme="dark"] .crm-app .text-slate-500 {
-  color: #a3a3a3 !important;
-}
-
-[data-theme="dark"] .crm-app .text-slate-400 {
-  color: #8b8b8f !important;
-}
-
-[data-theme="dark"] .crm-app .text-\[\#0753a6\],
-[data-theme="dark"] .crm-app .text-blue-700,
-[data-theme="dark"] .crm-app .text-blue-800,
-[data-theme="dark"] .crm-app .text-cyan-600,
-[data-theme="dark"] .crm-app .text-cyan-700,
-[data-theme="dark"] .crm-app .text-cyan-800,
-[data-theme="dark"] .crm-app .text-cyan-900 {
-  color: var(--brand-purple-300) !important;
-}
-
-[data-theme="dark"] .crm-app .text-orange-700,
-[data-theme="dark"] .crm-app .text-orange-800,
-[data-theme="dark"] .crm-app .text-amber-700,
-[data-theme="dark"] .crm-app .text-amber-800 {
-  color: #fbbf24 !important;
-}
-
-[data-theme="dark"] .crm-app .text-red-600,
-[data-theme="dark"] .crm-app .text-red-700 {
-  color: #fca5a5 !important;
-}
-
-[data-theme="dark"] .crm-app .text-emerald-700,
-[data-theme="dark"] .crm-app .text-emerald-800 {
-  color: #6ee7b7 !important;
-}
-
-[data-theme="dark"] .crm-app .border-blue-50,
-[data-theme="dark"] .crm-app .border-blue-100,
-[data-theme="dark"] .crm-app .border-blue-200,
-[data-theme="dark"] .crm-app .border-slate-200 {
-  border-color: #2a2140 !important;
-}
-
-[data-theme="dark"] .crm-app .divide-blue-50 > :not([hidden]) ~ :not([hidden]),
-[data-theme="dark"] .crm-app .divide-blue-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #2a2140 !important;
-}
-
-[data-theme="dark"] .crm-app .border-orange-100,
-[data-theme="dark"] .crm-app .border-orange-200,
-[data-theme="dark"] .crm-app .border-orange-300,
-[data-theme="dark"] .crm-app .border-amber-200 {
-  border-color: rgba(245, 158, 11, 0.3) !important;
-}
-
-[data-theme="dark"] .crm-app .border-cyan-100,
-[data-theme="dark"] .crm-app .border-cyan-200,
-[data-theme="dark"] .crm-app .border-cyan-300,
-[data-theme="dark"] .crm-app .border-cyan-400,
-[data-theme="dark"] .crm-app .border-cyan-500 {
-  border-color: rgba(154, 104, 241, 0.42) !important;
-}
-
-[data-theme="dark"] .crm-app .hover\:bg-white:hover,
-[data-theme="dark"] .crm-app .hover\:bg-slate-50:hover {
-  background-color: #1b1b1e !important;
-}
-
-[data-theme="dark"] .crm-app .hover\:bg-blue-50:hover,
-[data-theme="dark"] .crm-app .hover\:bg-cyan-50:hover,
-[data-theme="dark"] .crm-app .hover\:bg-cyan-50\/60:hover,
-[data-theme="dark"] .crm-app .hover\:bg-cyan-50\/70:hover {
-  background-color: rgba(34, 211, 238, 0.16) !important;
-}
-
-[data-theme="dark"] .crm-app .hover\:bg-orange-50:hover,
-[data-theme="dark"] .crm-app .hover\:bg-amber-200:hover {
-  background-color: rgba(245, 158, 11, 0.2) !important;
-}
-
-[data-theme="dark"] .crm-app .hover\:bg-red-50:hover {
-  background-color: rgba(239, 68, 68, 0.18) !important;
-}
-
-[data-theme="dark"] .crm-app .hover\:bg-emerald-100:hover {
-  background-color: rgba(16, 185, 129, 0.22) !important;
-}
-
-[data-theme="dark"] .crm-app input,
-[data-theme="dark"] .crm-app select,
-[data-theme="dark"] .crm-app textarea {
-  color: #f8fafc;
-}
-
-[data-theme="dark"] .crm-app input::placeholder,
-[data-theme="dark"] .crm-app textarea::placeholder {
-  color: #64748b;
-}
-
-[data-theme="dark"] .crm-sidebar button.bg-white {
-  background-color: #17191d !important;
-  color: #f8fafc !important;
-  box-shadow: inset 3px 0 0 #22d3ee;
-}
-
-[data-theme="dark"] .crm-sidebar button.bg-white .text-slate-500 {
-  color: #a3a3a3 !important;
-}
-
-[data-theme="dark"] ::-webkit-scrollbar-thumb {
-  background: #3f3f46;
-}
-
 ::selection {
-  background: #bbf7d0;
-  color: #052e16;
+  background: var(--sun);
+  color: var(--on-sun);
 }
 
 ::-webkit-scrollbar {
@@ -570,7 +281,7 @@ textarea:focus-visible {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--line-2);
   border-radius: 999px;
 }
 
@@ -578,13 +289,155 @@ textarea:focus-visible {
   background: transparent;
 }
 
+/* ---------------------------------------------------------------------------
+   Moldura do app
+   --------------------------------------------------------------------------- */
+
+.crm-app {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+/* Menu lateral: cartao branco flutuante (raio 20). O rolar fica na lista,
+   nunca no cartao, para o rodape do usuario ficar sempre visivel. */
+.crm-sidebar {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+}
+
+.crm-sidebar-scroll {
+  scrollbar-color: var(--line-2) transparent;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+.crm-sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+/* Item ativo: ficha verde-clara com ponto amarelo-brinco. O destaque anda por
+   transform (layoutId), nunca por largura ou cor animada. */
+.crm-nav-active-dot {
+  background: var(--sun);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 30%, transparent);
+}
+
+/* Logo: versao grafite+verde no claro, branco+verde no escuro. */
+.crm-logo-on-dark {
+  display: none;
+}
+
+[data-theme="dark"] .crm-logo-on-light {
+  display: none;
+}
+
+[data-theme="dark"] .crm-logo-on-dark {
+  display: block;
+}
+
+.crm-mobile-sidebar {
+  -webkit-overflow-scrolling: touch;
+}
+
+.crm-topbar {
+  background: color-mix(in srgb, var(--canvas) 88%, transparent);
+  backdrop-filter: saturate(160%) blur(10px);
+}
+
+.crm-band {
+  background: linear-gradient(155deg, var(--band-from) 0%, var(--band-via) 52%, var(--band-to) 100%);
+  color: #ffffff;
+}
+
+/* KPIs: o primeiro e o destaque (fundo amarelo-claro + barrinha de meta),
+   os demais cartoes brancos. Saude da carteira usa a escala de STATUS. */
+.crm-kpi {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+
+.crm-kpi:hover {
+  transform: translateY(-3px);
+}
+
+.crm-kpi-1 { --kpi-accent: var(--ok); --kpi-soft: var(--ok-soft); }
+.crm-kpi-2 { --kpi-accent: var(--warn); --kpi-soft: var(--warn-soft); }
+.crm-kpi-3 { --kpi-accent: var(--risk); --kpi-soft: var(--risk-soft); }
+.crm-kpi-4 { --kpi-accent: var(--lost); --kpi-soft: var(--lost-soft); }
+.crm-kpi-5,
+.crm-kpi-6 { --kpi-accent: var(--brand); --kpi-soft: var(--brand-tint); }
+
+.crm-kpi-highlight {
+  border-color: transparent;
+  background: var(--sun-soft);
+  color: var(--on-sun);
+}
+
+[data-theme="dark"] .crm-kpi-highlight {
+  background: linear-gradient(155deg, #1d3a12 0%, #2c3a0c 100%);
+  color: #fff7bf;
+}
+
+/* ---------------------------------------------------------------------------
+   Movimento padrao: so transform e opacity.
+   --------------------------------------------------------------------------- */
+
+.crm-rise {
+  animation: crm-rise 0.55s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+@keyframes crm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.crm-press {
+  transition: transform 0.18s var(--ease-out), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.crm-press:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.crm-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.crm-skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: crm-shimmer 1.6s linear infinite;
+}
+
+@keyframes crm-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Carregamento (Lottie gerado nas cores da marca)
+   --------------------------------------------------------------------------- */
+
 .app-loading-screen {
   display: grid;
   min-height: 100svh;
   place-items: center;
   overflow: hidden;
-  background: #02070c;
-  color: #f8fafc;
+  background: var(--canvas);
+  color: var(--ink);
 }
 
 .app-loading-overlay {
@@ -593,11 +446,10 @@ textarea:focus-visible {
   z-index: 100;
   display: grid;
   place-items: center;
-  background: rgba(2, 7, 12, 0.76);
+  background: color-mix(in srgb, var(--canvas) 72%, transparent);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  backdrop-filter: blur(7px);
   transition:
     opacity 180ms ease,
     visibility 0s linear 180ms;
@@ -612,13 +464,13 @@ textarea:focus-visible {
 
 .app-loading-animation {
   display: grid;
-  width: clamp(9rem, 20vw, 13rem);
+  width: clamp(7rem, 14vw, 9rem);
   aspect-ratio: 1;
   place-items: center;
 }
 
 .app-loading-animation--compact {
-  width: 5rem;
+  width: 4.5rem;
 }
 
 .app-loading-animation--icon {
@@ -647,186 +499,23 @@ textarea:focus-visible {
   gap: 0.5rem;
 }
 
-/* Fallback exibido quando o lottie nao carrega. Acompanha as cores do proprio
-   lottie (roxo da marca) para a falha nao denunciar um tema diferente. */
 .app-loading-fallback span {
   width: 0.5rem;
   height: 1.75rem;
   border-radius: 0.25rem;
-  background: var(--brand-purple-400);
+  background: var(--brand);
   animation: app-loading-fallback 900ms ease-in-out infinite alternate;
 }
 
 .app-loading-fallback span:nth-child(2) {
   height: 2.5rem;
-  background: var(--brand-purple-500);
+  background: var(--sun);
   animation-delay: 120ms;
 }
 
 .app-loading-fallback span:nth-child(3) {
-  background: var(--brand-purple-300);
+  background: var(--brand-soft);
   animation-delay: 240ms;
-}
-
-.crm-auth-screen {
-  position: relative;
-  isolation: isolate;
-  background: var(--brand-ink-950);
-}
-
-.crm-auth-screen::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(115deg, rgba(154, 104, 241, 0.055) 0 1px, transparent 1px 22px),
-    linear-gradient(205deg, rgba(122, 53, 232, 0.045) 0 1px, transparent 1px 28px),
-    radial-gradient(900px circle at 18% 12%, rgba(84, 30, 166, 0.28), transparent 68%),
-    var(--brand-ink-950);
-  content: "";
-}
-
-.crm-auth-card {
-  min-height: min(720px, calc(100svh - 2rem));
-  background: var(--brand-ink-900);
-  box-shadow: 0 28px 80px rgba(11, 7, 19, 0.62);
-}
-
-.crm-auth-panel {
-  --crm-auth-glow-x: 50%;
-  --crm-auth-glow-y: 36%;
-  background:
-    radial-gradient(260px circle at var(--crm-auth-glow-x) var(--crm-auth-glow-y), rgba(122, 53, 232, 0.4), transparent 70%),
-    linear-gradient(140deg, #241a3d 0%, #191230 52%, #120d22 100%);
-}
-
-.crm-auth-panel::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(183, 149, 246, 0.06) 48%, transparent 100%);
-  content: "";
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-.crm-auth-brand > div > div:first-child {
-  border-color: rgba(183, 149, 246, 0.34);
-  background: linear-gradient(135deg, #2b1057, #541ea6);
-  box-shadow: 0 14px 32px rgba(11, 7, 19, 0.38);
-}
-
-.crm-auth-field {
-  --crm-auth-field-x: 50%;
-  position: relative;
-}
-
-.crm-auth-field::before,
-.crm-auth-field::after {
-  position: absolute;
-  z-index: 20;
-  right: 1px;
-  left: 1px;
-  height: 1px;
-  border-radius: 999px;
-  background: radial-gradient(48px circle at var(--crm-auth-field-x) 0, rgba(245, 240, 254, 0.95), rgba(154, 104, 241, 0.55) 28%, transparent 72%);
-  content: "";
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 160ms ease;
-}
-
-.crm-auth-field::before {
-  top: 29px;
-}
-
-.crm-auth-field::after {
-  bottom: 0;
-  transform: rotate(180deg);
-}
-
-.crm-auth-field:hover::before,
-.crm-auth-field:hover::after,
-.crm-auth-field:focus-within::before,
-.crm-auth-field:focus-within::after {
-  opacity: 1;
-}
-
-.crm-auth-icon-button {
-  display: inline-flex;
-  width: 34px;
-  height: 34px;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  color: #9b8fb5;
-  transition: background-color 160ms ease, color 160ms ease;
-}
-
-.crm-auth-icon-button:hover {
-  background: rgba(154, 104, 241, 0.16);
-  color: var(--brand-purple-100);
-}
-
-.crm-auth-submit {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(135deg, var(--brand-purple-500) 0%, var(--brand-purple-600) 100%);
-  box-shadow: 0 14px 32px rgba(84, 30, 166, 0.42);
-}
-
-.crm-auth-submit::before {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 18%, rgba(255, 255, 255, 0.22) 49%, transparent 76%);
-  content: "";
-  transform: translateX(-115%);
-  transition: transform 520ms ease;
-}
-
-.crm-auth-submit:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--brand-purple-400) 0%, var(--brand-purple-500) 100%);
-  box-shadow: 0 16px 38px rgba(122, 53, 232, 0.5);
-}
-
-.crm-auth-submit:hover:not(:disabled)::before {
-  transform: translateX(115%);
-}
-
-.crm-auth-submit > * {
-  position: relative;
-  z-index: 1;
-}
-
-.crm-auth-media {
-  background: var(--brand-ink-950);
-}
-
-/* Tinge o mockup com o roxo da marca preservando a luminancia,
-   para a arte nao destoar da identidade. */
-.crm-auth-media::before {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: var(--brand-purple-500);
-  content: "";
-  mix-blend-mode: color;
-  opacity: 0.5;
-  pointer-events: none;
-}
-
-.crm-auth-media::after {
-  z-index: 2;
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, rgba(17, 12, 29, 0.5) 0%, rgba(24, 18, 39, 0.06) 32%, rgba(11, 7, 19, 0.26) 100%),
-    radial-gradient(620px circle at 74% 24%, rgba(154, 104, 241, 0.2), transparent 72%);
-  content: "";
-}
-
-.crm-auth-media img {
-  animation: crm-auth-media-enter 0.65s ease-out both;
-  filter: saturate(1) contrast(1.03) brightness(1.04);
 }
 
 @keyframes app-loading-fallback {
@@ -840,27 +529,104 @@ textarea:focus-visible {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Login
+   --------------------------------------------------------------------------- */
+
+.crm-auth-screen {
+  position: relative;
+  isolation: isolate;
+  background: var(--canvas);
+}
+
+.crm-auth-screen::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(900px circle at 85% -10%, color-mix(in srgb, var(--sun) 22%, transparent), transparent 60%),
+    radial-gradient(700px circle at 0% 110%, color-mix(in srgb, var(--brand) 16%, transparent), transparent 60%),
+    var(--canvas);
+  content: "";
+}
+
+.crm-auth-card {
+  min-height: min(700px, calc(100svh - 2rem));
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+}
+
+.crm-auth-media {
+  background: linear-gradient(155deg, var(--band-from) 0%, var(--band-via) 52%, var(--band-to) 100%);
+}
+
+.crm-auth-media::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(520px circle at 80% 10%, rgba(255, 229, 0, 0.22), transparent 70%);
+  content: "";
+  pointer-events: none;
+}
+
+.crm-auth-media img {
+  animation: crm-auth-media-enter 0.7s var(--ease-out) both;
+}
+
+.crm-auth-submit {
+  position: relative;
+  overflow: hidden;
+  background: var(--action);
+  color: var(--on-action);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--action) 32%, transparent);
+  transition: transform 0.18s var(--ease-out), background-color 0.2s ease;
+}
+
+.crm-auth-submit:hover:not(:disabled) {
+  background: var(--action-hover);
+  transform: translateY(-1px);
+}
+
+.crm-auth-submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.crm-auth-icon-button {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--ink-muted);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.crm-auth-icon-button:hover {
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+
 @keyframes crm-auth-media-enter {
   from {
     opacity: 0;
-    transform: scale(1.035);
+    transform: translateY(14px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-loading-overlay {
-    transition: none;
-  }
-
-  .app-loading-fallback span,
-  .crm-auth-media img,
-  .crm-auth-submit::before {
-    animation: none;
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

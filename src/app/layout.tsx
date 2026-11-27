@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Figtree, Geist_Mono } from "next/font/google";
 import { AppLoadingProvider } from "@/components/ui/app-loading";
 import { PwaRegister } from "./pwa-register";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const geistMono = Geist_Mono({
@@ -28,7 +29,7 @@ export const metadata: Metadata = {
   other: {
     "apple-mobile-web-app-capable": "yes",
     "mobile-web-app-capable": "yes",
-    "msapplication-TileColor": "#2b1057",
+    "msapplication-TileColor": "#003b20",
     "msapplication-tap-highlight": "no",
   },
   icons: {
@@ -49,7 +50,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2b1057",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f1f5ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#07130c" },
+  ],
 };
 
 export default function RootLayout({
@@ -61,14 +65,15 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${figtree.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         <link
           rel="preload"
-          href="/lottie/loading.lottie"
+          href="/lottie/carregando.json"
           as="fetch"
-          type="application/octet-stream"
+          type="application/json"
+          crossOrigin="anonymous"
         />
         <script
           dangerouslySetInnerHTML={{

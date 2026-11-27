@@ -3,18 +3,25 @@
 Arquivos oficiais da marca e as cores derivadas deles. Esta pasta é a **fonte**;
 o que a aplicação consome de verdade está em `public/brand/`.
 
-## Cores da marca
+## Cores da marca (identidade "Verde Shopping Rural", desde 25/11/2026)
 
-Amostradas diretamente da arte oficial (`Hennder Roxo.jpeg`), não estimadas:
+O CRM usa as cores da loja Shopping Rural, escolhidas entre três modelos no estilo
+desktop-10 aprovado no Hennder ERP (`design-modelos/dashboard-paletas.html`):
 
-| Papel | Hex | Onde aparece na logo |
+| Papel | Hex | Onde aparece |
 | --- | --- | --- |
-| Roxo principal | `#7a35e8` | "DER", metade direita do símbolo |
+| Verde-pasto (marca e ação) | `#00783d` | "DER", metade direita do símbolo, botões |
+| Verde-escuro | `#003b20` | faixas de destaque, menu do login |
+| Amarelo-brinco | `#ffe500` | só destaque: item ativo, foco, contadores |
 | Grafite | `#252935` | "HENN", metade esquerda do símbolo |
 
-A escala completa usada na UI está em `src/app/globals.css`, nas variáveis
-`--brand-purple-*` (50 a 900) e `--brand-ink-*` (600 a 950). O `500` da escala
-roxa é exatamente o `#7a35e8` da logo; o resto foi construído em volta dele.
+Regra de ouro: o amarelo-brinco é usado com parcimônia. O resto é verde e cinza
+galvanizado (`#f1f5ef`). Todos os tokens da interface (claro e escuro) estão em
+`src/app/globals.css`; a paleta dos gráficos, validada, em `paleta-dados.md`.
+
+A logo foi recolorida do roxo `#7a35e8` original por `recolorir-logo-verde.py`.
+Os arquivos roxos originais ficam em `original-roxo/`. Os `.svg` desta pasta
+continuam roxos (são a arte-fonte oficial).
 
 ## Arquivos fonte (esta pasta)
 
@@ -36,10 +43,10 @@ redimensionamento. São PNGs com transparência real.
 
 | Arquivo | Uso |
 | --- | --- |
-| `hennder-lockup-light.png` | Lockup branco + roxo — fundo escuro (tela de login) |
-| `hennder-lockup.png` | Lockup grafite + roxo — fundo claro |
-| `hennder-symbol-light.png` | Símbolo branco + roxo — fundo escuro (badge do menu lateral) |
-| `hennder-symbol.png` | Símbolo grafite + roxo — fundo claro |
+| `hennder-lockup-light.png` | Lockup branco + verde — tema escuro |
+| `hennder-lockup.png` | Lockup grafite + verde — tema claro (login, catálogo) |
+| `hennder-symbol-light.png` | Símbolo branco + verde — tema escuro |
+| `hennder-symbol.png` | Símbolo grafite + verde — tema claro (menu lateral) |
 
 Para regerar depois de trocar a arte oficial, o caminho é: extrair os dois PNGs
 embutidos do `.svg`, compor RGB do primeiro com a luminância do segundo como

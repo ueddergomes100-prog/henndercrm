@@ -50,7 +50,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Area,
   AreaChart,
@@ -74,6 +74,7 @@ import {
   useAppLoading,
 } from "@/components/ui/app-loading";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { LottieMoment } from "@/components/ui/lottie-moment";
 import { Badge as UiBadge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -114,6 +115,7 @@ type View =
   | "resultados"
   | "avaliacoes"
   | "clientes"
+  | "conversas"
   | "vendas"
   | "produtos"
   | "perfil"
@@ -198,20 +200,34 @@ const AttendanceEvaluationsModule = dynamic(
     ),
   },
 );
+const WhatsAppConversationsModule = dynamic(
+  () =>
+    import(
+      "@/features/whatsapp-conversations/whatsapp-conversations-module"
+    ),
+  {
+    loading: () => (
+      <div className="min-h-80">
+        <AppInlineLoading label="Carregando conversas do WhatsApp" />
+      </div>
+    ),
+  },
+);
+// Tokens no formato dos componentes de src/components/ui, ligados a paleta global.
 const crmResultsVisualTokens = {
-  "--background": "Canvas",
-  "--foreground": "CanvasText",
-  "--card": "color-mix(in srgb, Canvas 98%, CanvasText 2%)",
-  "--muted": "color-mix(in srgb, CanvasText 5%, Canvas)",
-  "--muted-foreground": "color-mix(in srgb, CanvasText 58%, Canvas)",
-  "--border": "color-mix(in srgb, CanvasText 12%, Canvas)",
-  "--popover": "Canvas",
-  "--primary": "light-dark(var(--color-blue-700), var(--color-cyan-400))",
-  "--primary-foreground": "light-dark(var(--color-white), var(--color-neutral-950))",
-  "--secondary": "light-dark(var(--color-emerald-700), var(--color-emerald-400))",
-  "--accent": "light-dark(var(--color-cyan-700), var(--color-blue-400))",
-  "--destructive": "light-dark(var(--color-red-700), var(--color-red-400))",
-  "--ring": "var(--primary)",
+  "--background": "var(--surface)",
+  "--foreground": "var(--ink)",
+  "--card": "var(--surface)",
+  "--muted": "var(--surface-2)",
+  "--muted-foreground": "var(--ink-muted)",
+  "--border": "var(--line)",
+  "--popover": "var(--surface)",
+  "--primary": "var(--brand)",
+  "--primary-foreground": "var(--surface)",
+  "--secondary": "var(--ok)",
+  "--accent": "var(--series-3)",
+  "--destructive": "var(--lost)",
+  "--ring": "var(--brand)",
 } as CSSProperties & Record<`--${string}`, string>;
 // Slots categoricos na ordem validada (ver brand-source/paleta-dados.md).
 // Atribuidos em sequencia e nunca ciclados: uma 9a serie vira "Outros".
@@ -398,6 +414,7 @@ const navGroups: NavGroup[] = [
     title: "Comercial",
     items: [
       { id: "clientes", label: "Clientes", description: "Consulte a carteira e o histórico dos clientes.", icon: UsersRound },
+      { id: "conversas", label: "Conversas WhatsApp", description: "Conversas dos vendedores com os clientes, espelhadas do WhatsApp Business.", icon: MessageCircle },
       { id: "recuperacao", label: "Clientes sem compra", description: "Fila de clientes parados, potencial e ações de recuperação.", icon: AlertTriangle },
       { id: "vendas", label: "Vendas", description: "Vendas importadas, itens e rastreabilidade do ERP.", icon: ShoppingBag },
       { id: "produtos", label: "Produtos", description: "Produtos, recompra ativa e potencial recorrente.", icon: ClipboardList },
@@ -438,6 +455,7 @@ const navGroups: NavGroup[] = [
 const sellerAllowedViews: View[] = [
   "dashboard",
   "clientes",
+  "conversas",
   "vendas",
   "produtos",
   "perfil",
@@ -1354,7 +1372,7 @@ export default function Home() {
   };
 
   return (
-    <main className="crm-app min-h-screen bg-[#eaf3fb] text-slate-950">
+    <main className="crm-app min-h-screen bg-canvas text-ink">
       <div className="flex min-h-screen">
         <Sidebar
           activeView={activeView}
@@ -1363,7 +1381,7 @@ export default function Home() {
           setMobileOpen={setMobileOpen}
           user={user}
         />
-        <section className="crm-content min-w-0 flex-1 bg-[linear-gradient(135deg,#edf7ff_0%,#f5f9ff_48%,#eaf3fb_100%)]">
+        <section className="crm-content min-w-0 flex-1 bg-canvas">
           <Topbar
             onMenu={() => setMobileOpen(true)}
             theme={theme}
@@ -1451,6 +1469,14 @@ export default function Home() {
                 user={user}
                 onUpdateContact={updateCustomerContact}
                 onRegisterContact={registerContact}
+              />
+            )}
+            {visibleView === "conversas" && (
+              <WhatsAppConversationsModule
+                sellers={scopedData.sellers}
+                customers={appCustomers}
+                user={user}
+                openProfile={openProfile}
               />
             )}
             {visibleView === "vendas" && (
@@ -1952,10 +1978,10 @@ function urlBase64ToUint8Array(value: string) {
 
 function notificationToneClass(tone: CrmNotification["tone"]) {
   return {
-    red: "bg-red-500",
-    amber: "bg-amber-400",
-    cyan: "bg-cyan-500",
-    emerald: "bg-emerald-500",
+    red: "bg-lost",
+    amber: "bg-sun",
+    cyan: "bg-brand",
+    emerald: "bg-ok",
   }[tone];
 }
 
@@ -2025,7 +2051,7 @@ function AuthenticatedLoadingShell({
   onLogout: () => Promise<void>;
 }) {
   return (
-    <main className="crm-app min-h-screen bg-[#eaf3fb] text-slate-950">
+    <main className="crm-app min-h-screen bg-canvas text-ink">
       <div className="flex min-h-screen">
         <Sidebar
           activeView={activeView}
@@ -2034,7 +2060,7 @@ function AuthenticatedLoadingShell({
           setMobileOpen={setMobileOpen}
           user={user}
         />
-        <section className="crm-content min-w-0 flex-1 bg-[linear-gradient(135deg,#edf7ff_0%,#f5f9ff_48%,#eaf3fb_100%)]">
+        <section className="crm-content min-w-0 flex-1 bg-canvas">
           <Topbar
             onMenu={() => setMobileOpen(true)}
             theme={theme}
@@ -2066,11 +2092,11 @@ function AuthenticatedLoadingShell({
               {Array.from({ length: 4 }).map((_, index) => (
                 <div
                   key={index}
-                  className="h-28 animate-pulse rounded-lg border border-blue-100 bg-white/80"
+                  className="crm-skeleton h-[124px] rounded-[18px]"
                 />
               ))}
             </div>
-            <div className="mt-5 min-h-56 border-y border-blue-100 bg-white/55">
+            <div className="mt-5 min-h-56 rounded-[18px] border border-line bg-surface shadow-card">
               <AppInlineLoading label="Carregando os dados prioritários do dashboard" />
             </div>
           </div>
@@ -2099,16 +2125,16 @@ function DeferredDataLoading({
         title={item?.label ?? "Carregando módulo"}
         description="A Dashboard já está pronta. Finalizando os dados detalhados desta tela."
       />
-      <div className="min-h-64 rounded-xl border border-blue-100 bg-white/70">
+      <div className="min-h-64 rounded-[18px] border border-line bg-surface shadow-card">
         {error && !loading ? (
           <div className="flex min-h-64 flex-col items-center justify-center px-6 text-center">
-            <AlertTriangle size={28} className="text-amber-500" aria-hidden="true" />
-            <p className="mt-4 font-semibold text-slate-900">A carga detalhada foi interrompida</p>
-            <p className="mt-2 max-w-md text-sm text-slate-600">{error}</p>
+            <LottieMoment name="aviso" size={72} />
+            <p className="mt-4 font-bold text-ink">A carga detalhada foi interrompida</p>
+            <p className="mt-2 max-w-md text-sm text-ink-2">{error}</p>
             <button
               type="button"
               onClick={onRetry}
-              className="mt-5 inline-flex h-10 items-center gap-2 rounded-lg bg-[#0753a6] px-4 text-sm font-semibold text-white transition hover:bg-[#06488f]"
+              className="crm-press mt-5 inline-flex h-[42px] items-center gap-2 rounded-[14px] bg-action px-4 text-sm font-extrabold text-on-action hover:bg-action-hover"
             >
               <RefreshCcw size={16} aria-hidden="true" />
               Tentar novamente
@@ -2136,18 +2162,18 @@ function SystemEmptyScreen({
   onAction?: () => void;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#02070c] px-6 text-white">
-      <div className="w-full max-w-md text-center">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-6 text-ink">
+      <div className="crm-rise w-full max-w-md rounded-[24px] border border-line bg-surface p-8 text-center shadow-pop">
         <div className="flex justify-center">
-          <LogoMark />
+          <LogoMark compact />
         </div>
-        <h1 className="mt-8 text-2xl font-bold">{label}</h1>
-        <p className="mt-3 text-sm leading-6 text-slate-300">{detail}</p>
+        <h1 className="mt-7 text-2xl font-extrabold tracking-[-0.02em]">{label}</h1>
+        <p className="mt-3 text-sm leading-6 text-muted">{detail}</p>
         {actionLabel && onAction && (
           <button
             type="button"
             onClick={onAction}
-            className="mt-6 inline-flex h-11 items-center gap-2 rounded-lg bg-cyan-400 px-5 text-sm font-bold text-slate-950 transition hover:bg-cyan-300"
+            className="crm-press mt-6 inline-flex h-[42px] items-center gap-2 rounded-[14px] bg-action px-5 text-sm font-extrabold text-on-action hover:bg-action-hover"
           >
             <RefreshCcw size={17} aria-hidden="true" />
             {actionLabel}
@@ -2181,41 +2207,41 @@ function SessionIdleWarning({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/55 p-3 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 p-3 backdrop-blur-sm sm:items-center sm:p-6"
     >
       <motion.section
         initial={{ opacity: 0, y: 24, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 12, scale: 0.98 }}
         transition={{ duration: 0.22 }}
-        className="w-full max-w-md overflow-hidden rounded-xl border border-blue-100 bg-white shadow-2xl"
+        className="w-full max-w-md overflow-hidden rounded-xl border border-line bg-surface shadow-2xl"
       >
         <div className="flex items-start gap-4 p-5 sm:p-6">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#0753a6]">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand">
             <Clock3 size={22} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wide text-cyan-700">Sessão protegida</p>
-                <h2 id="session-idle-title" className="mt-1 text-xl font-bold text-[#18334d]">
+                <p className="text-xs font-bold uppercase tracking-wide text-brand">Sessão protegida</p>
+                <h2 id="session-idle-title" className="mt-1 text-xl font-bold text-ink">
                   Você ainda está usando o CRM?
                 </h2>
               </div>
-              <span className="rounded-lg bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">
+              <span className="rounded-lg bg-warn-soft px-2.5 py-1 text-xs font-bold text-warn">
                 {remainingLabel}
               </span>
             </div>
-            <p className="mt-3 text-sm leading-6 text-slate-600">
+            <p className="mt-3 text-sm leading-6 text-ink-2">
               A sessão será encerrada por inatividade. Toque em continuar para permanecer conectado neste aparelho.
             </p>
           </div>
         </div>
-        <div className="grid gap-2 border-t border-blue-50 bg-[#f8fbff] p-4 sm:grid-cols-[auto_1fr]">
+        <div className="grid gap-2 border-t border-line bg-field p-4 sm:grid-cols-[auto_1fr]">
           <button
             type="button"
             onClick={onLogout}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-blue-100 px-4 text-sm font-semibold text-slate-600 transition hover:bg-white"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-line px-4 text-sm font-semibold text-ink-2 transition hover:bg-surface"
           >
             <LogOut size={17} aria-hidden="true" />
             Sair agora
@@ -2224,7 +2250,7 @@ function SessionIdleWarning({
             type="button"
             onClick={onContinue}
             autoFocus
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#0753a6] px-5 text-sm font-bold text-white shadow-sm transition hover:bg-[#06498f] focus:outline-none focus:ring-2 focus:ring-cyan-400 focus:ring-offset-2"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-action px-5 text-sm font-bold text-white shadow-sm transition hover:bg-action-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2"
           >
             <Clock3 size={17} aria-hidden="true" />
             Continuar conectado
@@ -2433,7 +2459,7 @@ function ManualCustomerModal({
             {sellers.map((seller) => <option key={seller.id} value={seller.id}>{seller.name}</option>)}
           </FormSelect>
         </div>
-        <p className="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs leading-5 text-cyan-800">
+        <p className="rounded-lg border border-line-2 bg-brand-tint px-3 py-2 text-xs leading-5 text-brand">
           Cadastro operacional salvo no Supabase. Quando o ERP trouxer uma venda desse cliente, o Hennder Sync passa a enriquecer o historico automaticamente.
         </p>
         <ModalActions saving={saving} error={error} onClose={onClose} />
@@ -2515,9 +2541,9 @@ function ManualAlertModal({
           }
         }}
       >
-        <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 p-4">
-          <p className="text-sm font-bold text-[#0753a6]">Criacao manual, sem preenchimento automatico</p>
-          <p className="mt-1 text-xs leading-5 text-slate-600">
+        <div className="rounded-xl border border-line-2 bg-brand-tint p-4">
+          <p className="text-sm font-bold text-brand">Criacao manual, sem preenchimento automatico</p>
+          <p className="mt-1 text-xs leading-5 text-ink-2">
             Selecione cliente, produto, recorrencia, data e prioridade. O sistema nao escolhe nenhum registro por conta propria.
           </p>
         </div>
@@ -2623,28 +2649,22 @@ function LoginScreen({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
-  const [glowPosition, setGlowPosition] = useState({ x: 50, y: 36 });
-  const panelStyle = {
-    "--crm-auth-glow-x": `${glowPosition.x}%`,
-    "--crm-auth-glow-y": `${glowPosition.y}%`,
-  } as CSSProperties;
 
   return (
-    <main className="crm-auth-screen flex min-h-svh items-center overflow-x-hidden p-4 text-white sm:p-6">
-      <div className="crm-auth-card mx-auto grid w-full max-w-6xl overflow-hidden rounded-lg border border-[#7a35e8]/20 shadow-2xl lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
-        <section
-          className="crm-auth-panel relative flex min-h-[calc(100svh-2rem)] items-center overflow-hidden px-6 py-10 sm:px-10 lg:min-h-[620px] lg:px-14 xl:px-16"
-          style={panelStyle}
-          onPointerMove={(event) => {
-            const bounds = event.currentTarget.getBoundingClientRect();
-            setGlowPosition({
-              x: ((event.clientX - bounds.left) / bounds.width) * 100,
-              y: ((event.clientY - bounds.top) / bounds.height) * 100,
-            });
-          }}
-        >
-          <div className="relative z-10 mx-auto w-full max-w-[370px]">
-            <div className="crm-auth-brand">
+    <main className="crm-auth-screen flex min-h-svh items-center overflow-x-hidden p-4 text-ink sm:p-6">
+      <div className="crm-auth-card mx-auto grid w-full max-w-6xl overflow-hidden rounded-[28px] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+        <section className="relative flex min-h-[calc(100svh-2rem)] items-center px-6 py-10 sm:px-10 lg:min-h-[640px] lg:px-14 xl:px-16">
+          <div className="crm-rise relative z-10 mx-auto w-full max-w-[370px]">
+            <div>
+              <Image
+                src="/brand/hennder-lockup.png"
+                alt="Hennder Company"
+                width={960}
+                height={170}
+                priority
+                unoptimized
+                className="crm-logo-on-light h-auto w-[232px] max-w-full sm:w-[256px]"
+              />
               <Image
                 src="/brand/hennder-lockup-light.png"
                 alt="Hennder Company"
@@ -2652,16 +2672,17 @@ function LoginScreen({
                 height={170}
                 priority
                 unoptimized
-                className="h-auto w-[248px] max-w-full sm:w-[276px]"
+                className="crm-logo-on-dark h-auto w-[232px] max-w-full sm:w-[256px]"
               />
-              <p className="mt-9 text-xs font-semibold uppercase tracking-[0.18em] text-[#b795f6]/75">
-                Acesso ao painel comercial
+              <p className="mt-10 inline-flex items-center gap-2 rounded-full bg-brand-tint px-3 py-1 text-xs font-bold text-brand">
+                <span className="size-1.5 rounded-full bg-sun ring-2 ring-brand/30" aria-hidden="true" />
+                Painel comercial · Shopping Rural
               </p>
-              <h1 className="mt-3 text-4xl font-semibold leading-tight text-[#f5f0fe] sm:text-[2.7rem]">
-                Hennder CRM
+              <h1 className="mt-4 text-[2.4rem] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink sm:text-[2.7rem]">
+                Bom te ver de novo
               </h1>
-              <p className="mt-3 max-w-sm text-[15px] leading-6 text-[#c4bad8]">
-                Inteligência comercial para transformar relacionamento em novas vendas.
+              <p className="mt-3 max-w-sm text-[15px] leading-6 text-muted">
+                Entre para ver quem precisa de você hoje e transformar relacionamento em novas vendas.
               </p>
             </div>
             <form
@@ -2725,21 +2746,21 @@ function LoginScreen({
               <button
                 type="submit"
                 disabled={submitting}
-                className="crm-auth-submit group flex h-12 w-full items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold text-white transition disabled:cursor-wait disabled:opacity-70"
+                className="crm-auth-submit group flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] px-5 text-[15px] font-extrabold disabled:cursor-wait disabled:opacity-70"
               >
                 <LogIn size={18} />
                 {submitting ? "Entrando..." : "Entrar"}
-                <ChevronRight size={17} className="transition group-hover:translate-x-0.5" />
+                <ChevronRight size={17} className="transition-transform duration-300 group-hover:translate-x-0.5" />
               </button>
               {error && (
-                <p id="login-error" role="alert" className="rounded-lg border border-red-300/25 bg-red-400/10 px-3 py-2 text-sm text-red-100">
+                <p id="login-error" role="alert" className="rounded-xl border border-lost-line bg-lost-soft px-3 py-2 text-sm font-medium text-lost">
                   {error}
                 </p>
               )}
             </form>
             {!isProduction && (
-              <div className="mt-5 hidden border-l border-[#7a35e8]/45 pl-3 text-xs leading-5 text-[#9b8fb5] sm:block">
-                <p className="font-semibold text-[#d2bcfa]">Acessos locais de desenvolvimento</p>
+              <div className="mt-6 hidden rounded-xl bg-surface-2 px-3 py-2.5 text-xs leading-5 text-muted sm:block">
+                <p className="font-bold text-ink-2">Acessos locais de desenvolvimento</p>
                 <p>Administrador: admin@henndercrm.local / Admin@123</p>
                 <p>Supervisor: supervisor@henndercrm.local / Supervisor@123</p>
                 <p>Vendedor: vendedor@henndercrm.local / Vendedor@123</p>
@@ -2747,16 +2768,33 @@ function LoginScreen({
             )}
           </div>
         </section>
-        <section className="crm-auth-media relative hidden min-h-[620px] overflow-hidden lg:block" aria-hidden="true">
-          <Image
-            src="/assets/login-crm-dashboard.webp"
-            alt=""
-            fill
-            sizes="(min-width: 1024px) 52vw, 0vw"
-            priority
-            unoptimized
-            className="h-full w-full object-cover"
-          />
+        <section className="crm-auth-media relative hidden min-h-[640px] overflow-hidden p-12 text-white lg:flex lg:flex-col lg:justify-between" aria-hidden="true">
+          <div className="relative z-10 max-w-md">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sun">Inteligência comercial e recompra</p>
+            <p className="mt-4 text-[2rem] font-extrabold leading-[1.1] tracking-[-0.02em]">
+              Cada cliente esquecido é uma venda esperando um contato.
+            </p>
+          </div>
+          <div className="relative z-10 grid max-w-md gap-3">
+            {[
+              { label: "Recompras no momento certo", value: "27 hoje", icon: Bell },
+              { label: "Clientes sem compra para recuperar", value: "186", icon: AlertTriangle },
+              { label: "Receita recuperada no mês", value: "R$ 38,4 mil", icon: CircleDollarSign },
+            ].map((item, index) => (
+              <div
+                key={item.label}
+                className="crm-rise flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3.5 ring-1 ring-white/15"
+                style={{ "--i": index + 3 } as CSSProperties}
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sun text-[#003b20]">
+                  <item.icon size={18} />
+                </span>
+                <span className="min-w-0 flex-1 text-sm font-semibold text-white/85">{item.label}</span>
+                <span className="text-lg font-extrabold tracking-[-0.01em]">{item.value}</span>
+              </div>
+            ))}
+            <p className="mt-1 text-xs text-white/60">Números ilustrativos.</p>
+          </div>
         </section>
       </div>
     </main>
@@ -2786,21 +2824,11 @@ function LoginInput({
   hasError: boolean;
   onChange: (value: string) => void;
 }) {
-  const [pointerX, setPointerX] = useState(50);
-  const fieldStyle = { "--crm-auth-field-x": `${pointerX}%` } as CSSProperties;
-
   return (
-    <label
-      className="crm-auth-field block"
-      style={fieldStyle}
-      onPointerMove={(event) => {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        setPointerX(((event.clientX - bounds.left) / bounds.width) * 100);
-      }}
-    >
-      <span className="mb-2 block text-sm font-medium text-[#ded7ec]">{label}</span>
+    <label className="block">
+      <span className="mb-2 block text-sm font-bold text-ink-2">{label}</span>
       <span className="relative block">
-        <span className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-[#7b6f95]">
+        <span className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-faint">
           {icon}
         </span>
         <input
@@ -2814,9 +2842,9 @@ function LoginInput({
           aria-invalid={hasError}
           aria-describedby={hasError ? "login-error" : undefined}
           required
-          className={`h-12 w-full rounded-[7px] border bg-[#120d20] py-3 pl-11 text-sm text-[#f0ecf9] outline-none transition placeholder:text-[#6a5f85] focus:bg-[#181129] ${
+          className={`h-[50px] w-full rounded-[14px] border bg-field py-3 pl-11 text-[15px] text-ink outline-none transition-colors placeholder:text-faint focus:bg-surface focus:ring-4 focus:ring-brand/15 ${
             trailing ? "pr-12" : "pr-4"
-          } ${hasError ? "border-red-300/55" : "border-[#2e2445] focus:border-[#9a68f1]/80"}`}
+          } ${hasError ? "border-lost-line" : "border-line focus:border-brand"}`}
         />
         {trailing && <span className="absolute right-1.5 top-1/2 z-10 -translate-y-1/2">{trailing}</span>}
       </span>
@@ -2848,53 +2876,61 @@ function Sidebar({
     }))
     .filter((group) => group.items.length > 0);
 
-  const renderSidebarContent = (showCloseButton: boolean) => (
+  // layoutId diferente por variante: o menu do desktop e o do celular podem
+  // existir ao mesmo tempo e nao devem disputar o mesmo destaque.
+  const renderSidebarContent = (showCloseButton: boolean, highlightId: string) => (
     <>
-      <div className="flex shrink-0 items-center justify-between">
+      <div className="flex shrink-0 items-center justify-between px-1">
         <LogoMark compact />
         {showCloseButton && (
           <button
             type="button"
             aria-label="Fechar menu"
-            className="rounded-md p-2 text-blue-100 transition hover:bg-white/10 hover:text-white lg:hidden"
+            className="crm-press grid size-9 place-items-center rounded-xl text-muted hover:bg-surface-2 hover:text-ink lg:hidden"
             onClick={() => setMobileOpen(false)}
           >
-            <X size={20} />
+            <X size={19} />
           </button>
         )}
       </div>
-      <nav className="mt-7 shrink-0 space-y-5 pr-1">
+      <nav className="crm-sidebar-scroll -mx-1 mt-5 min-h-0 flex-1 space-y-4 overflow-y-auto px-1" aria-label="Seções do CRM">
         {visibleNavGroups.map((group) => (
           <div key={group.title}>
-            <p className="mb-2 px-3 text-[10px] font-black uppercase tracking-[0.18em] text-cyan-200/80">
+            <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-[0.14em] text-faint">
               {group.title}
             </p>
-            <div className="space-y-1.5">
+            <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon;
                 const active = activeView === item.id || (activeView === "perfil" && item.id === "clientes");
                 return (
                   <button
                     key={item.id}
+                    type="button"
+                    title={item.description}
+                    aria-current={active ? "page" : undefined}
                     onClick={() => {
                       setActiveView(item.id);
                       setMobileOpen(false);
                     }}
-                    className={`flex min-h-11 w-full items-start gap-3 rounded-lg px-3 py-3 text-left text-sm font-medium transition ${
-                      active
-                        ? "bg-white text-[#541ea6] shadow-lg shadow-[#150a2c]/40"
-                        : "text-[#c9bfe0] hover:bg-white/10 hover:text-white"
+                    className={`group relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-[13.5px] transition-colors ${
+                      active ? "font-bold text-brand-strong" : "font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
                     }`}
                   >
-                    <Icon size={18} className="mt-0.5 shrink-0" />
-                    <span className="min-w-0">
-                      <span className="block">{item.label}</span>
-                      {active && (
-                        <span className="mt-1 block text-xs font-normal leading-4 text-slate-500">
-                          {item.description}
-                        </span>
-                      )}
-                    </span>
+                    {active && (
+                      <motion.span
+                        layoutId={highlightId}
+                        className="absolute inset-0 rounded-xl bg-brand-soft"
+                        transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon
+                      size={18}
+                      className={`relative shrink-0 transition-transform duration-300 ease-out group-hover:scale-110 ${active ? "text-brand" : "text-faint group-hover:text-brand"}`}
+                    />
+                    <span className="relative min-w-0 truncate">{item.label}</span>
+                    {active && <span className="crm-nav-active-dot relative ml-auto size-2 shrink-0 rounded-full" aria-hidden="true" />}
                   </button>
                 );
               })}
@@ -2902,22 +2938,24 @@ function Sidebar({
           </div>
         ))}
       </nav>
-      <a
-        href="/catalogo"
-        className="mt-5 flex min-h-11 shrink-0 items-center gap-3 rounded-lg border border-white/15 px-3 py-3 text-sm font-semibold text-[#c9bfe0] transition hover:bg-white/10 hover:text-white"
-        onClick={() => setMobileOpen(false)}
-      >
-        <PackageSearch size={18} className="shrink-0" />
-        <span>Catálogo de estoque</span>
-      </a>
-      <div className="mt-8 shrink-0 rounded-xl border border-cyan-300/25 bg-white/10 p-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-400 text-[#06356c]">
-          <Sparkles size={18} />
+      <div className="mt-3 shrink-0 space-y-2 border-t border-line pt-3">
+        <a
+          href="/catalogo"
+          className="crm-press flex h-10 items-center gap-3 rounded-xl px-3 text-[13.5px] font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink"
+          onClick={() => setMobileOpen(false)}
+        >
+          <PackageSearch size={18} className="shrink-0 text-faint" />
+          <span>Catálogo de estoque</span>
+        </a>
+        <div className="flex items-center gap-3 rounded-2xl bg-sun-soft p-3 text-on-sun">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sun text-[#003b20]">
+            <Sparkles size={17} />
+          </span>
+          <p className="min-w-0 text-xs leading-4">
+            <span className="block text-[13px] font-bold">Motor de recompra</span>
+            {alerts.length} alertas priorizados
+          </p>
         </div>
-        <p className="mt-3 text-sm font-semibold text-white">Motor de recompra</p>
-        <p className="mt-1 text-xs leading-5 text-blue-100">
-          {alerts.length} alertas priorizados pelas regras comerciais.
-        </p>
       </div>
     </>
   );
@@ -2926,9 +2964,9 @@ function Sidebar({
     <>
       <aside
         aria-label="Menu principal"
-        className="crm-sidebar sticky top-0 z-20 hidden h-screen w-64 shrink-0 flex-col overflow-y-auto overscroll-contain border-r border-[#7a35e8]/20 bg-[#1f0c40] px-3 py-4 text-white shadow-none lg:flex"
+        className="crm-sidebar sticky top-3 z-20 m-3 mr-0 hidden h-[calc(100vh-1.5rem)] w-[264px] shrink-0 flex-col rounded-[20px] px-3 py-4 lg:flex"
       >
-        {renderSidebarContent(false)}
+        {renderSidebarContent(false, "crm-nav-highlight-desktop")}
       </aside>
       <AnimatePresence initial={false}>
         {mobileOpen && (
@@ -2936,7 +2974,7 @@ function Sidebar({
             key="mobile-sidebar-backdrop"
             type="button"
             aria-label="Fechar menu lateral"
-            className="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-[2px] lg:hidden"
+            className="fixed inset-0 z-30 bg-black/45 lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -2951,10 +2989,10 @@ function Sidebar({
             initial={{ opacity: 0, x: "-104%" }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: "-104%" }}
-            transition={{ type: "spring", stiffness: 360, damping: 36, mass: 0.82 }}
-            className="crm-sidebar crm-mobile-sidebar fixed inset-y-0 left-0 z-40 flex h-screen h-[100dvh] w-[min(18rem,calc(100vw-1.25rem))] max-w-[18rem] flex-col overflow-y-auto overscroll-contain border-r border-[#7a35e8]/20 bg-[#1f0c40] px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] text-white shadow-2xl shadow-[#2b1057]/50 touch-pan-y lg:hidden"
+            transition={{ type: "spring", stiffness: 520, damping: 38 }}
+            className="crm-sidebar crm-mobile-sidebar fixed inset-y-2 left-2 z-40 flex w-[min(18rem,calc(100vw-1.5rem))] max-w-[18rem] flex-col rounded-[20px] px-3 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] shadow-pop touch-pan-y lg:hidden"
           >
-            {renderSidebarContent(true)}
+            {renderSidebarContent(true, "crm-nav-highlight-mobile")}
           </motion.aside>
         )}
       </AnimatePresence>
@@ -3096,20 +3134,21 @@ function Topbar({
   }
 
   return (
-    <header className="crm-topbar sticky top-0 z-20 border-b border-[#7a35e8]/30 bg-[#2b1057] text-white shadow-[0_4px_18px_rgba(43,16,87,0.22)]">
-      <div className="mx-auto flex h-16 max-w-[1560px] items-center justify-between px-4 sm:px-5 lg:px-6">
-        <div className="flex items-center gap-3">
+    <header className="crm-topbar sticky top-0 z-20 text-ink">
+      <div className="mx-auto flex h-[70px] max-w-[1560px] items-center justify-between gap-3 px-3 sm:px-5 lg:px-6">
+        <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             aria-label="Abrir menu"
-            className="rounded-md p-2 text-white lg:hidden"
+            className="crm-press grid size-[42px] place-items-center rounded-[14px] border border-line bg-surface text-ink-2 lg:hidden"
             onClick={onMenu}
           >
-            <Menu size={21} />
+            <Menu size={20} />
           </button>
-          <div ref={searchRef} className="relative hidden w-[390px] md:block">
-            <div className="flex h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 text-sm text-white shadow-inner shadow-[#150a2c]/25 transition focus-within:border-[#b795f6] focus-within:bg-white/15 focus-within:shadow-lg">
-              <Search size={17} className="shrink-0 text-cyan-100" />
+          <LogoMark compact className="lg:hidden [&>div]:hidden sm:[&>div]:block" />
+          <div ref={searchRef} className="relative hidden w-[420px] md:block">
+            <div className="flex h-[42px] items-center gap-2.5 rounded-[14px] border border-line bg-surface px-3.5 text-sm text-ink shadow-card transition-colors focus-within:border-brand">
+              <Search size={17} className="shrink-0 text-faint" />
               <input
                 value={customerSearch}
                 onChange={(event) => {
@@ -3123,8 +3162,8 @@ function Topbar({
                     openCustomerFromSearch(customerSearchResults[0]);
                   }
                 }}
-                placeholder="Pesquisar cliente pelo nome"
-                className="w-full bg-transparent text-sm font-medium text-inherit placeholder:text-blue-100 outline-none"
+                placeholder="Buscar cliente pelo nome…"
+                className="w-full bg-transparent text-sm font-medium text-inherit placeholder:text-faint outline-none"
               />
               {customerSearch && (
                 <button
@@ -3134,7 +3173,7 @@ function Topbar({
                     setCustomerSearch("");
                     setSearchOpen(false);
                   }}
-                  className="grid size-7 shrink-0 place-items-center rounded-lg text-blue-100 transition hover:bg-slate-100 hover:text-[#0753a6]"
+                  className="grid size-7 shrink-0 place-items-center rounded-lg text-faint transition hover:bg-surface-2 hover:text-brand"
                 >
                   <X size={15} />
                 </button>
@@ -3144,10 +3183,10 @@ function Topbar({
               <motion.div
                 initial={{ opacity: 0, y: -6, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                className="absolute left-0 top-[3.35rem] z-40 w-full overflow-hidden rounded-2xl border border-blue-100 bg-white p-2 text-slate-900 shadow-2xl"
+                className="absolute left-0 top-[3.35rem] z-40 w-full overflow-hidden rounded-2xl border border-line bg-surface p-2 text-ink shadow-2xl"
               >
                 {normalizedCustomerSearch.length < 2 ? (
-                  <p className="px-3 py-4 text-sm text-slate-500">Digite pelo menos 2 letras do nome do cliente.</p>
+                  <p className="px-3 py-4 text-sm text-muted">Digite pelo menos 2 letras do nome do cliente.</p>
                 ) : customerSearchResults.length ? (
                   <div className="space-y-1">
                     {customerSearchResults.map((customer) => (
@@ -3155,13 +3194,13 @@ function Topbar({
                         key={customer.id}
                         type="button"
                         onClick={() => openCustomerFromSearch(customer)}
-                        className="grid w-full gap-2 rounded-xl px-3 py-3 text-left transition hover:bg-cyan-50"
+                        className="grid w-full gap-2 rounded-xl px-3 py-3 text-left transition hover:bg-brand-tint"
                       >
                         <span className="flex items-center justify-between gap-3">
-                          <span className="min-w-0 truncate text-sm font-black text-[#123252]">{customer.name}</span>
+                          <span className="min-w-0 truncate text-sm font-black text-ink">{customer.name}</span>
                           <StatusBadge status={customer.activityStatus} label={customer.status} />
                         </span>
-                        <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+                        <span className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                           <span>{customer.city || "Cidade nao informada"}</span>
                           <span>{customer.preferredSeller}</span>
                           <span>{customer.totalPurchases} compras</span>
@@ -3170,7 +3209,7 @@ function Topbar({
                     ))}
                   </div>
                 ) : (
-                  <p className="px-3 py-4 text-sm text-slate-500">Nenhum cliente encontrado com esse nome.</p>
+                  <p className="px-3 py-4 text-sm text-muted">Nenhum cliente encontrado com esse nome.</p>
                 )}
               </motion.div>
             )}
@@ -3182,25 +3221,27 @@ function Topbar({
             aria-label={themeLabel}
             title={themeLabel}
             onClick={() => onThemeChange(nextTheme)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white transition hover:bg-white/15 focus-visible:outline-white/40"
+            className="crm-press grid size-[42px] place-items-center rounded-[14px] border border-line bg-surface text-ink-2 hover:border-line-2 hover:text-ink"
           >
-            <ThemeIcon size={17} className="shrink-0" />
+            <ThemeIcon size={18} className="shrink-0" />
           </button>
           <div ref={quickActionRef} className="relative hidden sm:block">
             <button
               type="button"
               onClick={() => setActionOpen((current) => !current)}
-              className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-white/20 bg-white px-3 text-sm font-semibold text-[#0753a6] shadow-sm transition hover:bg-cyan-50"
+              aria-expanded={actionOpen}
+              className="crm-press flex h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] bg-action px-4 text-sm font-extrabold text-on-action shadow-card hover:bg-action-hover"
             >
               <Plus size={17} />
               Nova ação
-              <ChevronRight size={15} className={`transition ${actionOpen ? "rotate-90" : ""}`} />
+              <ChevronRight size={15} className={`transition-transform duration-300 ${actionOpen ? "rotate-90" : ""}`} />
             </button>
             {actionOpen && (
               <motion.div
                 initial={{ opacity: 0, y: -6, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                className="crm-quick-actions-menu absolute right-0 top-12 z-40 w-80 overflow-hidden rounded-xl border border-blue-100 bg-white p-2 text-slate-900 shadow-2xl"
+                transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                className="crm-quick-actions-menu absolute right-0 top-[3.25rem] z-40 w-80 origin-top-right overflow-hidden rounded-2xl border border-line bg-surface p-2 text-ink shadow-pop"
               >
                 {quickActions.map((action) => {
                   const Icon = action.icon;
@@ -3212,14 +3253,14 @@ function Topbar({
                         setActionOpen(false);
                         onQuickAction(action.id);
                       }}
-                      className="crm-quick-action-item flex w-full gap-3 rounded-lg px-3 py-3 text-left transition hover:bg-cyan-50"
+                      className="crm-quick-action-item flex w-full gap-3 rounded-xl px-3 py-3 text-left transition-colors hover:bg-surface-2"
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0753a6] text-white">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
                         <Icon size={17} />
                       </span>
                       <span>
                         <span className="block text-sm font-bold">{action.label}</span>
-                        <span className="mt-0.5 block text-xs leading-5 text-slate-500">{action.description}</span>
+                        <span className="mt-0.5 block text-xs leading-5 text-muted">{action.description}</span>
                       </span>
                     </button>
                   );
@@ -3232,11 +3273,12 @@ function Topbar({
               type="button"
               aria-label="Abrir notificacoes"
               onClick={() => setNotificationOpen((current) => !current)}
-              className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white transition hover:bg-white/15"
+              aria-expanded={notificationOpen}
+              className="crm-press relative grid size-[42px] place-items-center rounded-[14px] border border-line bg-surface text-ink-2 hover:border-line-2 hover:text-ink"
             >
               <Bell size={18} />
               {notifications.length > 0 && (
-                <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-amber-300 px-1 text-[10px] font-black text-amber-950">
+                <span className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-sun px-1 text-[10.5px] font-extrabold text-[#003b20] ring-2 ring-canvas">
                   {Math.min(9, notifications.length)}
                 </span>
               )}
@@ -3245,31 +3287,32 @@ function Topbar({
               <motion.div
                 initial={{ opacity: 0, y: -6, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                className="fixed left-3 right-3 top-[calc(4.5rem+env(safe-area-inset-top))] z-50 flex max-h-[calc(100dvh-5.25rem)] flex-col overflow-hidden rounded-2xl border border-blue-100 bg-white text-slate-900 shadow-2xl sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:max-h-[calc(100dvh-5rem)] sm:w-[27rem]"
+                transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                className="fixed left-3 right-3 top-[calc(4.75rem+env(safe-area-inset-top))] z-50 flex max-h-[calc(100dvh-5.5rem)] origin-top-right flex-col overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-pop sm:absolute sm:left-auto sm:right-0 sm:top-[3.25rem] sm:max-h-[calc(100dvh-5rem)] sm:w-[27rem]"
               >
-                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-blue-50 px-4 py-3">
+                <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-black text-[#123252]">Notificacoes comerciais</p>
-                    <p className="mt-1 text-xs leading-5 text-slate-500">Carteira, retornos, agenda e avisos do CRM.</p>
+                    <p className="text-sm font-black text-ink">Notificacoes comerciais</p>
+                    <p className="mt-1 text-xs leading-5 text-muted">Carteira, retornos, agenda e avisos do CRM.</p>
                   </div>
                   {notifications.length > 0 && (
                     <button
                       type="button"
                       onClick={() => void onClearNotifications()}
-                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-blue-100 bg-[#f8fbff] px-2.5 text-xs font-bold text-[#0753a6] transition hover:border-cyan-300 hover:bg-cyan-50"
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-line bg-field px-2.5 text-xs font-bold text-brand transition hover:border-brand hover:bg-brand-tint"
                     >
                       <Trash2 size={13} />
                       Limpar
                     </button>
                   )}
                 </div>
-                <div className="grid shrink-0 gap-2 border-b border-blue-50 bg-[#f8fbff] px-4 py-3">
+                <div className="grid shrink-0 gap-2 border-b border-line bg-field px-4 py-3">
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     <button
                       type="button"
                       onClick={() => void onEnablePush()}
                       disabled={pushStatus === "activating" || pushStatus === "active"}
-                      className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-blue-100 bg-white px-2 text-xs font-bold text-[#0753a6] transition hover:border-cyan-300 hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-2 text-xs font-bold text-brand transition hover:border-brand hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       <Bell size={13} />
                       {pushStatus === "active"
@@ -3281,7 +3324,7 @@ function Topbar({
                     <button
                       type="button"
                       onClick={() => void onTestDevicePush()}
-                      className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-blue-100 bg-white px-2 text-xs font-bold text-[#0753a6] transition hover:border-cyan-300 hover:bg-cyan-50"
+                      className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-2 text-xs font-bold text-brand transition hover:border-brand hover:bg-brand-tint"
                     >
                       <Bell size={13} />
                       Testar local
@@ -3290,7 +3333,7 @@ function Topbar({
                       <button
                         type="button"
                         onClick={() => void onSendTestNotifications()}
-                        className="col-span-2 inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-blue-100 bg-white px-2 text-xs font-bold text-[#0753a6] transition hover:border-cyan-300 hover:bg-cyan-50 sm:col-span-1"
+                        className="col-span-2 inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-line bg-surface px-2 text-xs font-bold text-brand transition hover:border-brand hover:bg-brand-tint sm:col-span-1"
                       >
                         <Send size={13} />
                         Testar todos
@@ -3298,18 +3341,18 @@ function Topbar({
                     )}
                   </div>
                   {!notificationSchemaReady && (
-                    <p className="text-xs leading-5 text-amber-700">
+                    <p className="text-xs leading-5 text-warn">
                       A estrutura persistente de notificacoes ainda precisa ser aplicada no Supabase.
                     </p>
                   )}
                   {pushStatus === "blocked" && (
-                    <p className="text-xs leading-5 text-amber-700">Permissao bloqueada no navegador deste aparelho.</p>
+                    <p className="text-xs leading-5 text-warn">Permissao bloqueada no navegador deste aparelho.</p>
                   )}
                   {pushStatus === "unsupported" && (
-                    <p className="text-xs leading-5 text-slate-500">Este navegador nao oferece Web Push para PWA.</p>
+                    <p className="text-xs leading-5 text-muted">Este navegador nao oferece Web Push para PWA.</p>
                   )}
                   {(devicePushTestStatus || pushTestStatus || notificationError) && (
-                    <p className="text-xs leading-5 text-slate-500">
+                    <p className="text-xs leading-5 text-muted">
                       {devicePushTestStatus || pushTestStatus || notificationError}
                     </p>
                   )}
@@ -3321,26 +3364,26 @@ function Topbar({
                         key={notification.id}
                         type="button"
                         onClick={() => openNotification(notification)}
-                        className="grid w-full gap-1 rounded-xl px-3 py-3 text-left transition hover:bg-cyan-50"
+                        className="grid w-full gap-1 rounded-xl px-3 py-3 text-left transition hover:bg-brand-tint"
                       >
                         <span className="flex items-center gap-2">
                           <span className={`h-2.5 w-2.5 rounded-full ${notificationToneClass(notification.tone)}`} />
-                          <span className="min-w-0 truncate text-sm font-bold text-[#123252]">{notification.title}</span>
+                          <span className="min-w-0 truncate text-sm font-bold text-ink">{notification.title}</span>
                         </span>
-                        <span className="text-xs leading-5 text-slate-500">{notification.description}</span>
+                        <span className="text-xs leading-5 text-muted">{notification.description}</span>
                       </button>
                     ))}
                   </div>
                 ) : (
-                  <p className="m-3 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-4 text-sm text-emerald-800">
+                  <p className="m-3 rounded-xl border border-ok-line bg-ok-soft px-3 py-4 text-sm text-ok">
                     Nada urgente agora. A rotina comercial esta em dia.
                   </p>
                 )}
               </motion.div>
             )}
           </div>
-          <div className="flex h-10 items-center gap-2 rounded-lg border border-white/15 bg-white/10 px-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-cyan-400 text-xs font-bold text-[#06356c]">
+          <div className="hidden h-[42px] items-center gap-2.5 rounded-[14px] border border-line bg-surface py-1 pl-1 pr-3 sm:flex">
+            <div className="grid size-[34px] place-items-center rounded-[10px] bg-action text-xs font-extrabold text-on-action">
               {user.name
                 .split(" ")
                 .slice(0, 2)
@@ -3348,9 +3391,9 @@ function Topbar({
                 .join("")
                 .toUpperCase()}
             </div>
-            <span className="hidden text-sm font-medium text-white sm:block">
+            <span className="text-[13px] font-bold leading-4 text-ink">
               {user.name}
-              <span className="block text-[10px] font-normal capitalize text-blue-100">
+              <span className="block text-[11.5px] font-medium capitalize text-muted">
                 {user.role}
               </span>
             </span>
@@ -3358,8 +3401,9 @@ function Topbar({
           <button
             type="button"
             aria-label="Sair"
+            title="Sair"
             onClick={() => void onLogout()}
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white hover:bg-white/15"
+            className="crm-press grid size-[42px] place-items-center rounded-[14px] border border-line bg-surface text-ink-2 hover:border-lost-line hover:text-lost"
           >
             <LogOut size={17} />
           </button>
@@ -4231,7 +4275,7 @@ function SalesModule({
       <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
         <Panel title="Listagem de vendas" icon={ShoppingBag} action={displayedSales.length + " de " + filteredSales.length + " registros"}>
           <div className="mb-4 space-y-3">
-            <div className="flex w-full rounded-lg border border-blue-100 bg-[#f8fbff] p-1 sm:inline-flex sm:w-auto">
+            <div className="flex w-full rounded-lg border border-line bg-field p-1 sm:inline-flex sm:w-auto">
               {[
                 ["latest", "Última sincronização"],
                 ["all", "Todas"],
@@ -4245,7 +4289,7 @@ function SalesModule({
                   }}
                   className={
                     "h-9 flex-1 rounded-md px-3 text-xs font-bold transition sm:flex-none " +
-                    (viewMode === mode ? "bg-[#0753a6] text-white shadow-sm" : "text-slate-500 hover:bg-white")
+                    (viewMode === mode ? "bg-action text-white shadow-sm" : "text-muted hover:bg-surface")
                   }
                 >
                   {label}
@@ -4253,8 +4297,8 @@ function SalesModule({
               ))}
             </div>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.2fr_0.8fr_0.7fr_0.7fr]">
-              <div className="flex h-11 items-center gap-2 rounded-lg border border-blue-100 bg-[#f8fbff] px-3 focus-within:border-cyan-400">
-                <Search size={17} className="text-slate-400" />
+              <div className="flex h-11 items-center gap-2 rounded-lg border border-line bg-field px-3 focus-within:border-brand">
+                <Search size={17} className="text-faint" />
                 <input
                   value={query}
                   onChange={(event) => {
@@ -4277,7 +4321,7 @@ function SalesModule({
                 {statusOptions.map((status) => <option key={status} value={status}>{status}</option>)}
               </FilterSelect>
               <label className="block">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-500">De</span>
+                <span className="text-xs font-bold uppercase tracking-wide text-muted">De</span>
                 <input
                   type="date"
                   value={dateFromFilter}
@@ -4286,11 +4330,11 @@ function SalesModule({
                     setDateFromFilter(event.target.value);
                     setVisibleLimit(25);
                   }}
-                  className="mt-2 h-11 w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 text-sm outline-none focus:border-cyan-400"
+                  className="mt-2 h-11 w-full rounded-lg border border-line bg-field px-3 text-sm outline-none focus:border-brand"
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Até</span>
+                <span className="text-xs font-bold uppercase tracking-wide text-muted">Até</span>
                 <input
                   type="date"
                   value={dateToFilter}
@@ -4299,11 +4343,11 @@ function SalesModule({
                     setDateToFilter(event.target.value);
                     setVisibleLimit(25);
                   }}
-                  className="mt-2 h-11 w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 text-sm outline-none focus:border-cyan-400"
+                  className="mt-2 h-11 w-full rounded-lg border border-line bg-field px-3 text-sm outline-none focus:border-brand"
                 />
               </label>
             </div>
-            <div className="rounded-lg border border-cyan-100 bg-cyan-50 px-3 py-2 text-xs font-medium text-cyan-800">
+            <div className="rounded-lg border border-line bg-brand-tint px-3 py-2 text-xs font-medium text-brand">
               Último lote: {latestSyncLabel}. A aba de última sincronização mostra as 5 vendas mais recentes tocadas pelo Sync.
             </div>
           </div>
@@ -4319,17 +4363,17 @@ function SalesModule({
                   type="button"
                   onClick={() => setSelectedSaleId(sale.id)}
                   className={`w-full rounded-xl border p-3 text-left transition ${
-                    active ? "border-cyan-300 bg-cyan-50" : "border-blue-50 bg-[#f8fbff] hover:border-cyan-200"
+                    active ? "border-line-2 bg-brand-tint" : "border-line bg-field hover:border-line-2"
                   }`}
                 >
                   <div className="flex min-w-0 items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="font-black text-[#0753a6]">#{sale.uniplusId}</p>
-                      <p className="mt-1 break-words text-sm font-semibold text-[#123252]">
+                      <p className="font-black text-brand">#{sale.uniplusId}</p>
+                      <p className="mt-1 break-words text-sm font-semibold text-ink">
                         {saleCustomer?.name ?? "Cliente não encontrado"}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-white px-2 py-1 text-xs font-bold text-cyan-700">
+                    <span className="shrink-0 rounded-full bg-surface px-2 py-1 text-xs font-bold text-brand">
                       {sale.approved ? "Aprovada" : sale.status}
                     </span>
                   </div>
@@ -4344,7 +4388,7 @@ function SalesModule({
           </div>
           <div className="hidden overflow-x-auto md:block">
             <table className="min-w-[760px] w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-slate-400">
+              <thead className="text-xs uppercase tracking-wide text-faint">
                 <tr>
                   <th className="px-3 py-2">Venda</th>
                   <th className="px-3 py-2">Cliente</th>
@@ -4354,12 +4398,12 @@ function SalesModule({
                   <th className="px-3 py-2">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-blue-50">
+              <tbody className="divide-y divide-line">
                 {displayedSales.map((sale) => {
                   const saleCustomer = customerById.get(sale.customerId);
                   return (
-                    <tr key={sale.id} className="cursor-pointer hover:bg-cyan-50/60" onClick={() => setSelectedSaleId(sale.id)}>
-                      <td className="px-3 py-3 font-semibold text-[#0753a6]">#{sale.uniplusId}</td>
+                    <tr key={sale.id} className="cursor-pointer hover:bg-brand-tint" onClick={() => setSelectedSaleId(sale.id)}>
+                      <td className="px-3 py-3 font-semibold text-brand">#{sale.uniplusId}</td>
                       <td className="px-3 py-3">{saleCustomer?.name ?? "Cliente não encontrado"}</td>
                       <td className="px-3 py-3">{formatContactDate(sale.soldAt)}</td>
                       <td className="px-3 py-3 font-bold">{formatCurrency(sale.totalValue)}</td>
@@ -4377,7 +4421,7 @@ function SalesModule({
               <button
                 type="button"
                 onClick={() => setVisibleLimit((current) => current + 25)}
-                className="h-10 rounded-lg border border-blue-100 px-4 text-sm font-semibold text-[#0753a6] transition hover:bg-blue-50"
+                className="h-10 rounded-lg border border-line px-4 text-sm font-semibold text-brand transition hover:bg-brand-tint"
               >
                 Carregar mais 25
               </button>
@@ -4387,16 +4431,16 @@ function SalesModule({
         <Panel title="Detalhe da venda" icon={FileText}>
           {selectedSale ? (
             <div className="space-y-4">
-              <div className="rounded-lg bg-[#f8fbff] p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Venda ERP</p>
-                <p className="mt-1 text-2xl font-black text-[#123252]">#{selectedSale.uniplusId}</p>
-                <p className="mt-1 text-sm text-slate-500">{customerById.get(selectedSale.customerId)?.name}</p>
+              <div className="rounded-lg bg-field p-4">
+                <p className="text-xs font-bold uppercase tracking-wide text-faint">Venda ERP</p>
+                <p className="mt-1 text-2xl font-black text-ink">#{selectedSale.uniplusId}</p>
+                <p className="mt-1 text-sm text-muted">{customerById.get(selectedSale.customerId)?.name}</p>
               </div>
               <SimpleRows
                 rows={selectedItems.map((item) => [item.productName, String(item.quantity) + " un.", formatCurrency(item.estimatedValue)])}
                 empty="Sem itens vinculados."
               />
-              <p className="rounded-lg border border-cyan-100 bg-cyan-50 p-3 text-xs leading-5 text-cyan-800">
+              <p className="rounded-lg border border-line bg-brand-tint p-3 text-xs leading-5 text-brand">
                 Repetições do mesmo uniplus_venda_id no SQL representam itens. O CRM mantém uma venda única e vários itens vinculados.
               </p>
             </div>
@@ -4475,7 +4519,7 @@ function ProductsModule({
       >
         <div className="overflow-x-auto">
           <table className="min-w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wide text-slate-400">
+            <thead className="text-xs uppercase tracking-wide text-faint">
               <tr>
                 <th className="px-3 py-2">Produto</th>
                 <th className="px-3 py-2">Código</th>
@@ -4486,10 +4530,10 @@ function ProductsModule({
                 <th className="px-3 py-2">Potencial</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-blue-50">
+            <tbody className="divide-y divide-line">
               {productStats.map(({ product, customers: buyerCount, potential }) => (
-                <tr key={product.id} className="hover:bg-cyan-50/60">
-                  <td className="px-3 py-3 font-semibold text-[#123252]">{product.name}</td>
+                <tr key={product.id} className="hover:bg-brand-tint">
+                  <td className="px-3 py-3 font-semibold text-ink">{product.name}</td>
                   <td className="px-3 py-3">{product.code}</td>
                   <td className="px-3 py-3">{product.department || "Sem departamento"}</td>
                   <td className="px-3 py-3">{product.usesCrm ? "Sim" : "Não"}</td>
@@ -4540,13 +4584,13 @@ function SellersModule({ customers, alerts }: { customers: CustomerRow[]; alerts
       <Panel title="Performance comercial" icon={UsersRound}>
         <div className="grid gap-4 xl:grid-cols-2">
           {sellerRows.map((row) => (
-            <div key={row.seller.id} className="rounded-xl border border-blue-100 bg-[#f8fbff] p-4">
+            <div key={row.seller.id} className="rounded-xl border border-line bg-field p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-lg font-black text-[#123252]">{row.seller.name}</p>
-                  <p className="mt-1 text-sm text-slate-500">{row.seller.supervisor ? "Supervisor" : "Vendedor"}</p>
+                  <p className="text-lg font-black text-ink">{row.seller.name}</p>
+                  <p className="mt-1 text-sm text-muted">{row.seller.supervisor ? "Supervisor" : "Vendedor"}</p>
                 </div>
-                <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700">{row.conversion}% conversão</span>
+                <span className="rounded-full bg-brand-tint px-3 py-1 text-xs font-bold text-brand">{row.conversion}% conversão</span>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <MiniStat label="Clientes" value={`${row.customers}`} />
@@ -4604,7 +4648,7 @@ function ActivitiesModule({
         <Panel title="Métricas por vendedor" icon={UsersRound} action="Contatos e vendas">
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-slate-400">
+              <thead className="text-xs uppercase tracking-wide text-faint">
                 <tr>
                   <th className="px-3 py-2">Vendedor</th>
                   <th className="px-3 py-2">Contatos hoje</th>
@@ -4615,15 +4659,15 @@ function ActivitiesModule({
                   <th className="px-3 py-2">Ticket médio</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-blue-50">
+              <tbody className="divide-y divide-line">
                 {contactMetrics.map((row) => (
-                  <tr key={row.responsible} className="hover:bg-cyan-50/60">
-                    <td className="px-3 py-3 font-semibold text-[#123252]">{row.responsible}</td>
+                  <tr key={row.responsible} className="hover:bg-brand-tint">
+                    <td className="px-3 py-3 font-semibold text-ink">{row.responsible}</td>
                     <td className="px-3 py-3">{row.contactsToday}</td>
-                    <td className="px-3 py-3 font-black text-[#0753a6]">{row.salesToday}</td>
+                    <td className="px-3 py-3 font-black text-brand">{row.salesToday}</td>
                     <td className="px-3 py-3">{row.salesWeek}</td>
                     <td className="px-3 py-3">{row.salesMonth}</td>
-                    <td className="px-3 py-3 font-bold text-[#123252]">{formatCurrency(row.monthRevenue)}</td>
+                    <td className="px-3 py-3 font-bold text-ink">{formatCurrency(row.monthRevenue)}</td>
                     <td className="px-3 py-3">{formatCurrency(row.averageTicket)}</td>
                   </tr>
                 ))}
@@ -4640,7 +4684,7 @@ function ActivitiesModule({
       >
         <div className="overflow-x-auto">
           <table className="min-w-[720px] w-full table-fixed text-left text-sm">
-            <thead className="text-xs uppercase tracking-wide text-slate-400">
+            <thead className="text-xs uppercase tracking-wide text-faint">
               <tr>
                 <th className="w-[28%] px-3 py-2">Cliente</th>
                 <th className="w-[14%] px-3 py-2">Canal</th>
@@ -4649,10 +4693,10 @@ function ActivitiesModule({
                 <th className="w-[16%] px-3 py-2">Data</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-blue-50">
+            <tbody className="divide-y divide-line">
               {visibleContactRecords.map((record) => (
-                <tr key={record.id} className="hover:bg-cyan-50/60">
-                  <td className="px-3 py-3 font-semibold text-[#123252]">{record.customerName}</td>
+                <tr key={record.id} className="hover:bg-brand-tint">
+                  <td className="px-3 py-3 font-semibold text-ink">{record.customerName}</td>
                   <td className="px-3 py-3">{record.channel}</td>
                   <td className="px-3 py-3">{contactOutcomeLabels[record.outcome]}</td>
                   <td className="px-3 py-3">{record.responsible}</td>
@@ -4799,19 +4843,19 @@ function CampaignsModule({
           <div className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               <label className="block">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Nome</span>
+                <span className="text-xs font-bold uppercase tracking-wide text-muted">Nome</span>
                 <input
                   value={campaignName}
                   onChange={(event) => setCampaignName(event.target.value)}
                   placeholder="Promo SIMPARIC TRIO"
-                  className="mt-2 h-11 w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 text-sm outline-none focus:border-cyan-400"
+                  className="mt-2 h-11 w-full rounded-lg border border-line bg-field px-3 text-sm outline-none focus:border-brand"
                 />
               </label>
               <div className="block">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Itens da campanha</span>
-                <div className="mt-2 rounded-lg border border-blue-100 bg-[#f8fbff] p-2">
-                  <div className="mb-2 flex h-10 items-center gap-2 rounded-lg bg-white px-3">
-                    <Search size={16} className="shrink-0 text-slate-400" />
+                <span className="text-xs font-bold uppercase tracking-wide text-muted">Itens da campanha</span>
+                <div className="mt-2 rounded-lg border border-line bg-field p-2">
+                  <div className="mb-2 flex h-10 items-center gap-2 rounded-lg bg-surface px-3">
+                    <Search size={16} className="shrink-0 text-faint" />
                     <input
                       value={productSearch}
                       onChange={(event) => setProductSearch(event.target.value)}
@@ -4827,8 +4871,8 @@ function CampaignsModule({
                           key={product.id}
                           className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2 text-sm transition ${
                             checked
-                              ? "border-cyan-300 bg-cyan-50 text-[#0753a6]"
-                              : "border-blue-50 bg-white text-slate-600 hover:border-cyan-200"
+                              ? "border-line-2 bg-brand-tint text-brand"
+                              : "border-line bg-surface text-ink-2 hover:border-line-2"
                           }`}
                         >
                           <input
@@ -4845,7 +4889,7 @@ function CampaignsModule({
                           />
                           <span className="min-w-0">
                             <span className="block truncate font-bold">{product.name}</span>
-                            <span className="mt-0.5 block text-xs text-slate-500">
+                            <span className="mt-0.5 block text-xs text-muted">
                               {product.code || "Sem codigo"} - {product.defaultRepurchaseDays} dias
                             </span>
                           </span>
@@ -4853,7 +4897,7 @@ function CampaignsModule({
                       );
                     })}
                     {!filteredConfiguredProducts.length && (
-                      <p className="rounded-lg bg-white px-3 py-2 text-sm text-slate-500">
+                      <p className="rounded-lg bg-surface px-3 py-2 text-sm text-muted">
                         Nenhum item com regra configurada encontrado.
                       </p>
                     )}
@@ -4864,24 +4908,24 @@ function CampaignsModule({
             {selectedProductNames.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {selectedProductNames.map((name) => (
-                  <span key={name} className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700">
+                  <span key={name} className="rounded-full bg-brand-tint px-3 py-1 text-xs font-bold text-brand">
                     {name}
                   </span>
                 ))}
               </div>
             )}
             <label className="block">
-              <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Mensagem padrao</span>
+              <span className="text-xs font-bold uppercase tracking-wide text-muted">Mensagem padrao</span>
               <textarea
                 value={campaignMessage}
                 onChange={(event) => setCampaignMessage(event.target.value)}
                 rows={6}
-                className="mt-2 w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 py-2 text-sm outline-none focus:border-cyan-400"
+                className="mt-2 w-full rounded-lg border border-line bg-field px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </label>
             <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
               <label className="block">
-                <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Arte da campanha</span>
+                <span className="text-xs font-bold uppercase tracking-wide text-muted">Arte da campanha</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -4901,7 +4945,7 @@ function CampaignsModule({
                     };
                     reader.readAsDataURL(file);
                   }}
-                  className="mt-2 block w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-[#0753a6] file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-white"
+                  className="mt-2 block w-full rounded-lg border border-line bg-field px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-action file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-white"
                 />
               </label>
               {campaignImageDataUrl && (
@@ -4911,14 +4955,14 @@ function CampaignsModule({
                     setCampaignImageName("");
                     setCampaignImageDataUrl("");
                   }}
-                  className="h-11 rounded-lg border border-blue-100 bg-white px-3 text-sm font-bold text-[#0753a6] hover:bg-cyan-50"
+                  className="h-11 rounded-lg border border-line bg-surface px-3 text-sm font-bold text-brand hover:bg-brand-tint"
                 >
                   Remover imagem
                 </button>
               )}
             </div>
             {campaignImageDataUrl && (
-              <div className="rounded-lg border border-blue-100 bg-white p-3">
+              <div className="rounded-lg border border-line bg-surface p-3">
                 <Image
                   src={campaignImageDataUrl}
                   alt={campaignImageName || "Arte da campanha"}
@@ -4927,16 +4971,16 @@ function CampaignsModule({
                   unoptimized
                   className="max-h-48 rounded-lg object-contain"
                 />
-                <p className="mt-2 text-xs font-semibold text-slate-500">{campaignImageName}</p>
+                <p className="mt-2 text-xs font-semibold text-muted">{campaignImageName}</p>
               </div>
             )}
-            {campaignError && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{campaignError}</p>}
+            {campaignError && <p className="rounded-lg border border-lost-line bg-lost-soft px-3 py-2 text-sm font-semibold text-lost">{campaignError}</p>}
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={saveCampaign} className="h-11 rounded-lg bg-[#0753a6] px-4 text-sm font-bold text-white hover:bg-[#064987]">
+              <button type="button" onClick={saveCampaign} className="h-11 rounded-lg bg-action px-4 text-sm font-bold text-white hover:bg-action-hover">
                 {editingCampaignId ? "Salvar alteracao" : "Criar campanha"}
               </button>
               {editingCampaignId && (
-                <button type="button" onClick={resetCampaignForm} className="h-11 rounded-lg border border-blue-100 bg-white px-4 text-sm font-bold text-[#0753a6] hover:bg-cyan-50">
+                <button type="button" onClick={resetCampaignForm} className="h-11 rounded-lg border border-line bg-surface px-4 text-sm font-bold text-brand hover:bg-brand-tint">
                   Cancelar edicao
                 </button>
               )}
@@ -4946,27 +4990,27 @@ function CampaignsModule({
             {productCampaigns.map((campaign) => {
               const campaignAlerts = alerts.filter((alert) => alert.status === "pendente" && productCampaignMatchesAlert(campaign, alert));
               return (
-                <div key={campaign.id} className="rounded-lg border border-blue-100 bg-white p-3 shadow-sm">
+                <div key={campaign.id} className="rounded-lg border border-line bg-surface p-3 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-black text-[#123252]">{campaign.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">
+                      <p className="truncate font-black text-ink">{campaign.name}</p>
+                      <p className="mt-1 text-xs text-muted">
                         {formatCampaignProductNames(campaign, productById)} - {campaignAlerts.length} alerta(s) pendente(s)
                       </p>
-                      {campaign.imageName && <p className="mt-1 text-xs font-semibold text-cyan-700">Imagem: {campaign.imageName}</p>}
+                      {campaign.imageName && <p className="mt-1 text-xs font-semibold text-brand">Imagem: {campaign.imageName}</p>}
                     </div>
-                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${campaign.active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                    <span className={`rounded-full px-3 py-1 text-xs font-bold ${campaign.active ? "bg-ok-soft text-ok" : "bg-surface-3 text-muted"}`}>
                       {campaign.active ? "Ativa" : "Pausada"}
                     </span>
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" onClick={() => editCampaign(campaign)} className="h-9 rounded-lg border border-blue-100 bg-white px-3 text-xs font-bold text-[#0753a6] hover:bg-cyan-50">
+                    <button type="button" onClick={() => editCampaign(campaign)} className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-bold text-brand hover:bg-brand-tint">
                       Editar
                     </button>
-                    <button type="button" onClick={() => toggleCampaign(campaign)} className="h-9 rounded-lg border border-blue-100 bg-white px-3 text-xs font-bold text-[#0753a6] hover:bg-cyan-50">
+                    <button type="button" onClick={() => toggleCampaign(campaign)} className="h-9 rounded-lg border border-line bg-surface px-3 text-xs font-bold text-brand hover:bg-brand-tint">
                       {campaign.active ? "Pausar" : "Ativar"}
                     </button>
-                    <button type="button" onClick={() => deleteCampaign(campaign.id)} className="h-9 rounded-lg border border-red-100 bg-red-50 px-3 text-xs font-bold text-red-700 hover:bg-red-100">
+                    <button type="button" onClick={() => deleteCampaign(campaign.id)} className="h-9 rounded-lg border border-lost-line bg-lost-soft px-3 text-xs font-bold text-lost hover:bg-lost-soft">
                       Excluir
                     </button>
                   </div>
@@ -4985,10 +5029,10 @@ function CampaignsModule({
               const customer = customerById.get(alert.customerId);
               if (!customer) return null;
               return (
-                <div key={alert.id} className="grid gap-3 rounded-lg border border-blue-50 bg-white p-3 md:grid-cols-[1fr_auto] md:items-center">
+                <div key={alert.id} className="grid gap-3 rounded-lg border border-line bg-surface p-3 md:grid-cols-[1fr_auto] md:items-center">
                   <button type="button" onClick={() => openProfile(customer)} className="min-w-0 text-left">
-                    <p className="truncate font-bold text-[#123252]">{customer.name}</p>
-                    <p className="mt-1 text-xs text-slate-500">{alert.product} - recompra prevista em {alert.recommended}</p>
+                    <p className="truncate font-bold text-ink">{customer.name}</p>
+                    <p className="mt-1 text-xs text-muted">{alert.product} - recompra prevista em {alert.recommended}</p>
                   </button>
                   <WhatsAppButton
                     customer={customer}
@@ -5019,16 +5063,16 @@ function CampaignsModule({
               onClick={() => setSelectedCampaignId(campaign.id)}
               className={`rounded-xl border p-4 text-left shadow-sm transition ${
                 selectedCampaign?.id === campaign.id
-                  ? "border-cyan-400 bg-cyan-50"
-                  : "border-blue-100 bg-white hover:border-cyan-300 hover:bg-[#f8fbff]"
+                  ? "border-brand bg-brand-tint"
+                  : "border-line bg-surface hover:border-brand hover:bg-field"
               }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-black text-[#123252]">{campaign.name}</p>
-                  <p className="mt-1 text-sm text-slate-500">{campaign.description}</p>
+                  <p className="font-black text-ink">{campaign.name}</p>
+                  <p className="mt-1 text-sm text-muted">{campaign.description}</p>
                 </div>
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-cyan-700">{campaign.status}</span>
+                <span className="rounded-full bg-surface px-3 py-1 text-xs font-bold text-brand">{campaign.status}</span>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <MiniStat label="Publico" value={`${campaign.audience.length}`} />
@@ -5042,14 +5086,14 @@ function CampaignsModule({
       <Panel title={selectedCampaign?.name ?? "Publico da campanha"} icon={UsersRound} action="20 primeiros">
         {selectedCampaign ? (
           <div className="space-y-3">
-            <div className="rounded-lg border border-blue-50 bg-[#f8fbff] px-3 py-2 text-sm leading-6 text-slate-600">
+            <div className="rounded-lg border border-line bg-field px-3 py-2 text-sm leading-6 text-ink-2">
               {selectedCampaign.playbook}
             </div>
             {selectedCampaign.audience.slice(0, 20).map((customer) => (
-              <div key={customer.id} className="grid gap-3 rounded-lg border border-blue-50 bg-white p-3 md:grid-cols-[1fr_auto] md:items-center">
+              <div key={customer.id} className="grid gap-3 rounded-lg border border-line bg-surface p-3 md:grid-cols-[1fr_auto] md:items-center">
                 <button type="button" onClick={() => openProfile(customer)} className="min-w-0 text-left">
-                  <p className="truncate font-bold text-[#123252]">{customer.name}</p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="truncate font-bold text-ink">{customer.name}</p>
+                  <p className="mt-1 text-xs text-muted">
                     {customer.days} dias sem compra - {customer.preferredSeller} - potencial {customer.potential}
                   </p>
                 </button>
@@ -5057,7 +5101,7 @@ function CampaignsModule({
                   <button
                     type="button"
                     onClick={() => openProfile(customer)}
-                    className="h-10 rounded-lg border border-blue-100 bg-white px-3 text-xs font-bold text-[#0753a6] hover:bg-cyan-50"
+                    className="h-10 rounded-lg border border-line bg-surface px-3 text-xs font-bold text-brand hover:bg-brand-tint"
                   >
                     Perfil
                   </button>
@@ -5208,8 +5252,8 @@ function RepurchaseEngineModule({ alerts, user }: { alerts: AlertRow[]; user: Cr
           icon={SlidersHorizontal}
           action={visibleProducts.length + " de " + filteredProducts.length + " produtos"}
         >
-          <div className="mb-4 flex h-11 items-center gap-2 rounded-lg border border-blue-100 bg-[#f8fbff] px-3 focus-within:border-cyan-400">
-            <Search size={17} className="text-slate-400" />
+          <div className="mb-4 flex h-11 items-center gap-2 rounded-lg border border-line bg-field px-3 focus-within:border-brand">
+            <Search size={17} className="text-faint" />
             <input
               value={query}
               onChange={(event) => {
@@ -5220,24 +5264,24 @@ function RepurchaseEngineModule({ alerts, user }: { alerts: AlertRow[]; user: Cr
               className="w-full bg-transparent text-sm outline-none"
             />
           </div>
-          {message && <p className="mb-4 rounded-lg border border-cyan-100 bg-cyan-50 px-3 py-2 text-sm font-semibold text-cyan-800">{message}</p>}
+          {message && <p className="mb-4 rounded-lg border border-line bg-brand-tint px-3 py-2 text-sm font-semibold text-brand">{message}</p>}
           <div className="space-y-3">
             {visibleProducts.map((product) => {
               const configuredValue = daysByProduct[product.id] ?? (product.defaultRepurchaseDays ? String(product.defaultRepurchaseDays) : "");
               const configuredDays = configuredValue ? Number(configuredValue) : undefined;
               const saving = savingProductId === product.id;
               return (
-                <div key={product.id} className="rounded-lg border border-blue-100 bg-[#f8fbff] p-3">
+                <div key={product.id} className="rounded-lg border border-line bg-field p-3">
                   <div className="grid gap-3 lg:grid-cols-[1fr_130px_150px_auto] lg:items-end">
                     <div className="min-w-0">
-                      <p className="truncate font-bold text-[#123252]">{product.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">{product.code || "Sem codigo"} ? {product.department || "Sem departamento"}</p>
-                      <p className={`mt-1 text-xs font-semibold ${configuredDays ? "text-cyan-700" : "text-amber-700"}`}>
+                      <p className="truncate font-bold text-ink">{product.name}</p>
+                      <p className="mt-1 text-xs text-muted">{product.code || "Sem codigo"} ? {product.department || "Sem departamento"}</p>
+                      <p className={`mt-1 text-xs font-semibold ${configuredDays ? "text-brand" : "text-warn"}`}>
                         {configuredDays ? `Regra ativa: ${configuredDays} dias` : "Aguardando definicao do gestor"}
                       </p>
                     </div>
                     <label className="block">
-                      <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Dias</span>
+                      <span className="text-xs font-bold uppercase tracking-wide text-muted">Dias</span>
                       <input
                         type="number"
                         min={1}
@@ -5246,10 +5290,10 @@ function RepurchaseEngineModule({ alerts, user }: { alerts: AlertRow[]; user: Cr
                         onChange={(event) => setDaysByProduct((current) => ({ ...current, [product.id]: event.target.value }))}
                         placeholder="Definir"
                         disabled={!canEditRules}
-                        className="mt-2 h-10 w-full rounded-lg border border-blue-100 bg-white px-3 text-sm outline-none focus:border-cyan-400 disabled:opacity-60"
+                        className="mt-2 h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm outline-none focus:border-brand disabled:opacity-60"
                       />
                     </label>
-                    <div className="rounded-lg border border-blue-100 bg-white px-3 py-2 text-xs text-slate-600">
+                    <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs text-ink-2">
                       {configuredDays ? "Prazo definido manualmente" : "Sem regra, sem alerta"}
                     </div>
                     <div className="flex gap-2">
@@ -5257,7 +5301,7 @@ function RepurchaseEngineModule({ alerts, user }: { alerts: AlertRow[]; user: Cr
                         type="button"
                         disabled={!canEditRules || saving}
                         onClick={() => void saveProductRule(product)}
-                        className="h-10 rounded-lg bg-[#0753a6] px-3 text-xs font-bold text-white transition hover:bg-[#063d7c] disabled:opacity-55"
+                        className="h-10 rounded-lg bg-action px-3 text-xs font-bold text-white transition hover:bg-action-hover disabled:opacity-55"
                       >
                         {saving ? "Salvando" : "Salvar"}
                       </button>
@@ -5265,7 +5309,7 @@ function RepurchaseEngineModule({ alerts, user }: { alerts: AlertRow[]; user: Cr
                         type="button"
                         disabled={!canEditRules || saving || !configuredDays}
                         onClick={() => void saveProductRule(product, true)}
-                        className="h-10 rounded-lg border border-blue-100 px-3 text-xs font-bold text-slate-600 transition hover:bg-white disabled:opacity-55"
+                        className="h-10 rounded-lg border border-line px-3 text-xs font-bold text-ink-2 transition hover:bg-surface disabled:opacity-55"
                       >
                         Remover
                       </button>
@@ -5376,7 +5420,7 @@ function SyncModule() {
 
       {error && (
         <Panel title="Falha ao carregar logs" icon={AlertTriangle}>
-          <p className="text-sm font-semibold text-red-700">{error}</p>
+          <p className="text-sm font-semibold text-lost">{error}</p>
         </Panel>
       )}
 
@@ -5398,7 +5442,7 @@ function SyncModule() {
         </Panel>
 
         <Panel title="Como a rotina evita gargalos" icon={Database}>
-          <div className="space-y-3 text-sm leading-6 text-slate-600">
+          <div className="space-y-3 text-sm leading-6 text-ink-2">
             {[
               "Consulta em janela curta do dia atual, sem varrer histórico completo.",
               "Execução periódica em vez de uma consulta a cada venda.",
@@ -5406,7 +5450,7 @@ function SyncModule() {
               "Um único log diário é atualizado a cada execução.",
               "Falhas ficam registradas com mensagem; vendas ignoradas ficam com venda e motivo.",
             ].map((item) => (
-              <div key={item} className="rounded-lg border border-blue-50 bg-[#f8fbff] px-3 py-2">{item}</div>
+              <div key={item} className="rounded-lg border border-line bg-field px-3 py-2">{item}</div>
             ))}
           </div>
         </Panel>
@@ -5416,7 +5460,7 @@ function SyncModule() {
         {logs?.recentRuns?.length ? (
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wide text-slate-400">
+              <thead className="text-xs uppercase tracking-wide text-faint">
                 <tr>
                   <th className="px-3 py-2">Início</th>
                   <th className="px-3 py-2">Fim</th>
@@ -5426,12 +5470,12 @@ function SyncModule() {
                   <th className="px-3 py-2">Ignorados</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-blue-50">
+              <tbody className="divide-y divide-line">
                 {logs.recentRuns.map((run) => (
                   <tr key={run.id}>
                     <td className="px-3 py-3">{formatDateTime(run.inicio)}</td>
                     <td className="px-3 py-3">{run.fim ? formatDateTime(run.fim) : "-"}</td>
-                    <td className="px-3 py-3 font-bold text-[#0753a6]">{run.status}</td>
+                    <td className="px-3 py-3 font-bold text-brand">{run.status}</td>
                     <td className="px-3 py-3">{run.total_lidos}</td>
                     <td className="px-3 py-3">{run.total_importados}</td>
                     <td className="px-3 py-3">{run.total_ignorados}</td>
@@ -5441,7 +5485,7 @@ function SyncModule() {
             </table>
           </div>
         ) : (
-          <p className="text-sm text-slate-500">Nenhuma execução recente encontrada.</p>
+          <p className="text-sm text-muted">Nenhuma execução recente encontrada.</p>
         )}
       </Panel>
 
@@ -5453,22 +5497,22 @@ function SyncModule() {
         {visibleErrors.length ? (
           <div className="space-y-3">
             {visibleErrors.map((item) => (
-              <div key={item.id} className="rounded-xl border border-red-100 bg-red-50/70 p-4">
+              <div key={item.id} className="rounded-xl border border-lost-line bg-lost-soft p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-black text-red-900">
+                  <p className="font-black text-lost">
                     {item.saleId ? `Venda ${item.saleId}` : "Execução do Sync"}
                   </p>
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-red-700">
+                  <span className="rounded-full bg-surface px-3 py-1 text-xs font-bold text-lost">
                     {formatDateTime(item.at)}
                   </span>
                 </div>
-                <p className="mt-2 text-sm font-semibold text-red-700">{item.reason}</p>
-                <p className="mt-1 text-sm leading-6 text-slate-600">{item.message}</p>
+                <p className="mt-2 text-sm font-semibold text-lost">{item.reason}</p>
+                <p className="mt-1 text-sm leading-6 text-ink-2">{item.message}</p>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm text-slate-500">Nenhum erro ou venda ignorada registrada hoje.</p>
+          <p className="text-sm text-muted">Nenhum erro ou venda ignorada registrada hoje.</p>
         )}
       </Panel>
     </div>
@@ -5510,12 +5554,12 @@ function SettingsModule({
               onClick={() => setSelectedSettingId(item.id)}
               className={`min-w-0 rounded-xl border p-4 text-left transition ${
                 selectedSetting.id === item.id
-                  ? "border-cyan-400 bg-cyan-50"
-                  : "border-blue-100 bg-[#f8fbff] hover:border-cyan-300 hover:bg-white"
+                  ? "border-brand bg-brand-tint"
+                  : "border-line bg-field hover:border-brand hover:bg-surface"
               }`}
             >
-              <p className="break-words font-black text-[#123252]">{item.title}</p>
-              <p className="mt-2 text-sm leading-6 text-slate-500">{item.description}</p>
+              <p className="break-words font-black text-ink">{item.title}</p>
+              <p className="mt-2 text-sm leading-6 text-muted">{item.description}</p>
             </button>
           ))}
         </div>
@@ -5780,14 +5824,14 @@ function UserManagementPanel({
               </FormSelect>
             )}
 
-            {userError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{userError}</p>}
-            {userMessage && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{userMessage}</p>}
+            {userError && <p className="rounded-lg bg-lost-soft px-3 py-2 text-sm text-lost">{userError}</p>}
+            {userMessage && <p className="rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok">{userMessage}</p>}
 
             <div className="flex justify-end">
               <button
                 type="submit"
                 disabled={savingUser}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0753a6] px-4 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-action px-4 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto"
               >
                 <Plus size={17} />
                 {savingUser ? "Cadastrando..." : "Cadastrar usuário"}
@@ -5810,7 +5854,7 @@ function UserManagementPanel({
               const seller = sellers.find((item) => item.id === managedUser.sellerId);
               const editingThisUser = editingUserId === managedUser.id;
               return (
-                <div key={managedUser.id} className="rounded-lg border border-blue-50 bg-[#f8fbff] p-3">
+                <div key={managedUser.id} className="rounded-lg border border-line bg-field p-3">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0 flex-1">
                       {editingThisUser ? (
@@ -5826,13 +5870,13 @@ function UserManagementPanel({
                                   setEditingUserPassword("");
                                 }
                               }}
-                              className="h-10 min-w-0 rounded-lg border border-cyan-200 bg-white px-3 text-sm font-bold text-[#123252] outline-none focus:border-cyan-500"
+                              className="h-10 min-w-0 rounded-lg border border-line-2 bg-surface px-3 text-sm font-bold text-ink outline-none focus:border-brand"
                             />
                             <select
                               value={editingUserRole}
                               onChange={(event) => setEditingUserRole(event.target.value as CrmUserRole)}
                               disabled={managedUser.role === "administrador"}
-                              className="h-10 min-w-0 rounded-lg border border-cyan-200 bg-white px-3 text-sm font-bold text-[#123252] outline-none focus:border-cyan-500 disabled:opacity-60"
+                              className="h-10 min-w-0 rounded-lg border border-line-2 bg-surface px-3 text-sm font-bold text-ink outline-none focus:border-brand disabled:opacity-60"
                             >
                               <option value="administrador">Administrador</option>
                               <option value="supervisor">Supervisor</option>
@@ -5844,7 +5888,7 @@ function UserManagementPanel({
                               value={editingUserSellerId}
                               onChange={(event) => setEditingUserSellerId(event.target.value)}
                               disabled={editingUserRole !== "vendedor"}
-                              className="h-10 min-w-0 rounded-lg border border-cyan-200 bg-white px-3 text-sm text-[#123252] outline-none focus:border-cyan-500 disabled:opacity-60"
+                              className="h-10 min-w-0 rounded-lg border border-line-2 bg-surface px-3 text-sm text-ink outline-none focus:border-brand disabled:opacity-60"
                             >
                               <option value="">Sem vendedor vinculado</option>
                               {sellers.map((sellerOption) => (
@@ -5856,14 +5900,14 @@ function UserManagementPanel({
                               onChange={(event) => setEditingUserPassword(event.target.value)}
                               type="password"
                               placeholder="Nova senha opcional"
-                              className="h-10 min-w-0 rounded-lg border border-cyan-200 bg-white px-3 text-sm outline-none focus:border-cyan-500"
+                              className="h-10 min-w-0 rounded-lg border border-line-2 bg-surface px-3 text-sm outline-none focus:border-brand"
                             />
                             <div className="flex justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => void updateUserName(managedUser)}
                                 disabled={updatingUserId === managedUser.id}
-                                className="grid size-10 place-items-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+                                className="grid size-10 place-items-center rounded-lg bg-action text-white hover:bg-action-hover disabled:opacity-50"
                                 title="Salvar usuario"
                               >
                                 <CheckCircle2 size={16} />
@@ -5875,7 +5919,7 @@ function UserManagementPanel({
                                   setEditingUserName("");
                                   setEditingUserPassword("");
                                 }}
-                                className="grid size-10 place-items-center rounded-lg border border-blue-100 bg-white text-slate-500 hover:bg-slate-50"
+                                className="grid size-10 place-items-center rounded-lg border border-line bg-surface text-muted hover:bg-surface-2"
                                 title="Cancelar edicao"
                               >
                                 <X size={16} />
@@ -5884,19 +5928,19 @@ function UserManagementPanel({
                           </div>
                         </div>
                       ) : (
-                        <p className="break-words font-bold text-[#123252]">{managedUser.name}</p>
+                        <p className="break-words font-bold text-ink">{managedUser.name}</p>
                       )}
-                      <p className="mt-1 break-all text-sm text-slate-500">{managedUser.email}</p>
+                      <p className="mt-1 break-all text-sm text-muted">{managedUser.email}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                      <span className="rounded-full bg-white px-2 py-1 text-xs font-bold uppercase text-cyan-700">
+                      <span className="rounded-full bg-surface px-2 py-1 text-xs font-bold uppercase text-brand">
                         {managedUser.role}
                       </span>
                       {!editingThisUser && (
                         <button
                           type="button"
                           onClick={() => startEditingUserName(managedUser)}
-                          className="grid size-8 place-items-center rounded-lg border border-blue-100 bg-white text-[#0753a6] hover:bg-cyan-50"
+                          className="grid size-8 place-items-center rounded-lg border border-line bg-surface text-brand hover:bg-brand-tint"
                           title="Editar nome do usuário"
                         >
                           <Pencil size={14} />
@@ -5907,7 +5951,7 @@ function UserManagementPanel({
                           type="button"
                           onClick={() => void deleteUser(managedUser)}
                           disabled={deletingUserId === managedUser.id}
-                          className="grid size-8 place-items-center rounded-lg border border-red-100 bg-white text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          className="grid size-8 place-items-center rounded-lg border border-lost-line bg-surface text-lost hover:bg-lost-soft disabled:opacity-50"
                           title="Excluir usuário"
                         >
                           <Trash2 size={15} />
@@ -5915,7 +5959,7 @@ function UserManagementPanel({
                       )}
                     </div>
                   </div>
-                  {seller && <p className="mt-2 text-xs font-semibold text-slate-500">Vendedor: {seller.name}</p>}
+                  {seller && <p className="mt-2 text-xs font-semibold text-muted">Vendedor: {seller.name}</p>}
                 </div>
               );
             })}
@@ -5928,9 +5972,9 @@ function UserManagementPanel({
 
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-blue-50 bg-white px-3 py-2">
-      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-1 text-sm font-black text-[#123252]">{value}</p>
+    <div className="rounded-lg border border-line bg-surface px-3 py-2">
+      <p className="text-[10px] font-bold uppercase tracking-wide text-faint">{label}</p>
+      <p className="mt-1 text-sm font-black text-ink">{value}</p>
     </div>
   );
 }
@@ -5947,9 +5991,9 @@ function SimpleRows({
   return (
     <div className="space-y-2">
       {rows.map((row, index) => (
-        <div key={`${row.join("-")}-${index}`} className="grid min-w-0 gap-2 rounded-lg border border-blue-50 bg-[#f8fbff] p-3 text-sm text-slate-600 md:grid-cols-3">
+        <div key={`${row.join("-")}-${index}`} className="grid min-w-0 gap-2 rounded-lg border border-line bg-field p-3 text-sm text-ink-2 md:grid-cols-3">
           {row.map((cell, cellIndex) => (
-            <span key={`${cell}-${cellIndex}`} className={`min-w-0 break-words ${cellIndex === 0 ? "font-bold text-[#123252]" : ""}`}>
+            <span key={`${cell}-${cellIndex}`} className={`min-w-0 break-words ${cellIndex === 0 ? "font-bold text-ink" : ""}`}>
               {cell}
             </span>
           ))}
@@ -5961,7 +6005,8 @@ function SimpleRows({
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-blue-200 bg-blue-50/50 p-5 text-center text-sm text-slate-500">
+    <div className="flex flex-col items-center gap-1 rounded-[18px] bg-surface-2 px-5 pb-5 pt-3 text-center text-sm font-medium text-muted">
+      <LottieMoment name="vazio" size={88} />
       {text}
     </div>
   );
@@ -6046,38 +6091,36 @@ function Dashboard({
       />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {dashboardKpis.map((kpi, index) => (
-          <motion.div
+          <div
             key={kpi.label}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.04 }}
-            className={`crm-kpi crm-kpi-${index + 1} rounded-xl p-4 text-white`}
+            className={`crm-kpi crm-kpi-${index + 1} crm-rise rounded-[18px] p-4`}
+            style={{ "--i": index } as CSSProperties}
           >
-            <div className="flex items-start justify-between">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/16 text-white">
-                <kpi.icon size={18} />
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--kpi-soft)] text-[var(--kpi-accent)]">
+                <kpi.icon size={19} />
               </div>
-              <span className="rounded-full bg-white/16 px-2 py-1 text-xs font-semibold text-white">
+              <span className="rounded-full bg-[var(--kpi-soft)] px-2.5 py-1 text-[11.5px] font-bold text-[var(--kpi-accent)]">
                 {kpi.delta}
               </span>
             </div>
-            <p className="mt-4 text-2xl font-semibold tracking-tight">{kpi.value}</p>
-            <p className="mt-1 truncate text-sm text-white/82">{kpi.label}</p>
-          </motion.div>
+            <p className="mt-4 text-[27px] font-extrabold leading-none tracking-[-0.03em] text-ink">
+              <CountUpText value={kpi.value} />
+            </p>
+            <p className="mt-2 truncate text-[13px] font-semibold text-muted">{kpi.label}</p>
+          </div>
         ))}
       </div>
-      <section className="overflow-hidden rounded-xl border border-[#e0dcec] bg-white shadow-[0_8px_24px_rgba(43,16,87,0.08)]">
-        <div className="relative flex flex-col gap-4 bg-gradient-to-r from-[#2b1057] via-[#3a1670] to-[#4a1d8f] px-5 py-4 text-white lg:flex-row lg:items-center lg:justify-between">
-          {/* Barra de status: a urgencia entra como acento, nao como fundo inteiro. */}
-          <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-[var(--status-serious)]" />
+      <section className="overflow-hidden rounded-[18px] border border-line bg-surface shadow-card">
+        <div className="crm-band relative flex flex-col gap-4 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--status-serious)]/18 text-[#ffb894]">
-              <AlertTriangle size={23} />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sun text-[#003b20]">
+              <AlertTriangle size={22} />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#ffb894]">Atenção comercial</p>
-              <h2 className="mt-1 text-xl font-bold">{inactiveCustomers.length} clientes estão sem comprar</h2>
-              <p className="mt-1 text-sm text-[#d6cce9]">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-sun">Atenção comercial</p>
+              <h2 className="mt-1 text-xl font-extrabold tracking-[-0.02em]">{inactiveCustomers.length} clientes estão sem comprar</h2>
+              <p className="mt-1 text-sm text-white/75">
                 Veja os casos mais urgentes e acesse a central para acompanhar todos os retornos.
               </p>
             </div>
@@ -6098,7 +6141,7 @@ function Dashboard({
             <button
               type="button"
               onClick={openRecovery}
-              className="h-12 rounded-lg bg-white px-4 text-sm font-bold text-[#541ea6] shadow-sm transition hover:bg-[#f5f0fe]"
+              className="crm-press h-12 rounded-[14px] bg-sun px-5 text-sm font-extrabold text-[#003b20] hover:bg-[#fff066]"
             >
               Abrir central
             </button>
@@ -6113,20 +6156,20 @@ function Dashboard({
                 key={customer.name}
                 type="button"
                 onClick={() => openProfile(customer)}
-                className="flex items-center justify-between gap-3 rounded-lg border border-orange-100 bg-orange-50/45 px-4 py-3 text-left transition hover:border-orange-300 hover:bg-white"
+                className="crm-press flex items-center justify-between gap-3 rounded-[14px] bg-risk-soft/70 px-4 py-3 text-left hover:bg-risk-soft"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-bold text-slate-900">{customer.name}</p>
-                  <p className="mt-1 text-xs text-orange-700">
+                  <p className="truncate font-bold text-ink">{customer.name}</p>
+                  <p className="mt-1 text-xs text-risk">
                     {customer.days} dias sem compra · potencial {customer.potential}
                   </p>
                   {latestContact && (
-                    <p className="mt-1 truncate text-xs text-[#0753a6]">
+                    <p className="mt-1 truncate text-xs text-brand">
                       Último retorno: {contactOutcomeLabels[latestContact.outcome]}
                     </p>
                   )}
                 </div>
-                <ChevronRight size={19} className="shrink-0 text-orange-500" />
+                <ChevronRight size={19} className="shrink-0 text-risk" />
               </button>
             );
           })}
@@ -6191,7 +6234,7 @@ function Dashboard({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {scopedCategoryData.map((item) => (
-                  <div key={item.name} className="flex items-center gap-2 text-sm text-slate-600">
+                  <div key={item.name} className="flex items-center gap-2 text-sm text-ink-2">
                     <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: item.color }} />
                     {item.name}
                   </div>
@@ -6222,8 +6265,8 @@ function Dashboard({
               }}
               className={`h-10 rounded-lg px-3 text-sm font-semibold transition ${
                 dailyQueueFilter === value
-                  ? "bg-[#0753a6] text-white"
-                  : "border border-blue-100 bg-white text-slate-600 hover:border-cyan-400 hover:bg-cyan-50"
+                  ? "bg-action text-white"
+                  : "border border-line bg-surface text-ink-2 hover:border-brand hover:bg-brand-tint"
               }`}
             >
               {label} ({count})
@@ -6233,9 +6276,9 @@ function Dashboard({
         <div className="grid gap-3">
           {visibleDailySalesQueue.map((item, index) => {
             const priorityClass = {
-              Urgente: "bg-red-100 text-red-700",
-              Alta: "bg-orange-100 text-orange-700",
-              Normal: "bg-blue-100 text-blue-700",
+              Urgente: "bg-lost-soft text-lost",
+              Alta: "bg-risk-soft text-risk",
+              Normal: "bg-brand-soft text-brand",
             }[item.priority];
             const categoryLabel = {
               retorno: "Retorno",
@@ -6246,31 +6289,31 @@ function Dashboard({
             return (
               <div
                 key={item.customer.id}
-                className="grid gap-3 rounded-lg border border-blue-100 bg-[#f7fbff] p-4 text-left transition hover:border-cyan-400 hover:bg-white hover:shadow-md lg:grid-cols-[42px_minmax(0,1.15fr)_minmax(0,1.35fr)_minmax(0,1fr)_auto] lg:items-center"
+                className="grid gap-3 rounded-lg border border-line bg-field p-4 text-left transition hover:border-brand hover:bg-surface hover:shadow-md lg:grid-cols-[42px_minmax(0,1.15fr)_minmax(0,1.35fr)_minmax(0,1fr)_auto] lg:items-center"
               >
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0753a6] font-semibold text-white">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-action font-semibold text-white">
                   {index + 1}
                 </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-semibold text-slate-900">{item.customer.name}</p>
+                    <p className="truncate font-semibold text-ink">{item.customer.name}</p>
                     <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${priorityClass}`}>
                       {item.priority}
                     </span>
                   </div>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-muted">
                     {item.customer.days} dias sem compra · potencial {item.customer.potential}
                   </p>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-faint">
                     {categoryLabel}
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-[#18334d]">{item.reason}</p>
+                  <p className="mt-1 text-sm font-semibold text-ink">{item.reason}</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Ação recomendada</p>
-                  <p className="mt-1 text-sm text-slate-600">{item.recommendation}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-faint">Ação recomendada</p>
+                  <p className="mt-1 text-sm text-ink-2">{item.recommendation}</p>
                 </div>
                 <div className="flex items-center gap-2 lg:justify-end">
                   <WhatsAppButton
@@ -6288,7 +6331,7 @@ function Dashboard({
                     onClick={() => setDailyQueueContactCustomer(item.customer)}
                     aria-label={`Registrar resultado do contato com ${item.customer.name}`}
                     title="Registrar resultado"
-                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-100 bg-white text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-50"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-ok-line bg-surface text-ok transition hover:border-ok hover:bg-ok-soft"
                   >
                     <CheckCircle2 size={18} />
                   </button>
@@ -6297,7 +6340,7 @@ function Dashboard({
                     onClick={() => openProfile(item.customer)}
                     aria-label={`Abrir perfil de ${item.customer.name}`}
                     title="Abrir cliente"
-                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-100 bg-white text-[#0753a6] transition hover:border-cyan-400 hover:bg-cyan-50"
+                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface text-brand transition hover:border-brand hover:bg-brand-tint"
                   >
                     <ChevronRight size={20} />
                   </button>
@@ -6310,11 +6353,11 @@ function Dashboard({
           )}
         </div>
         {filteredDailySalesQueue.length > 6 && (
-          <div className="mt-4 flex justify-center border-t border-blue-100 pt-4">
+          <div className="mt-4 flex justify-center border-t border-line pt-4">
             <button
               type="button"
               onClick={() => setShowAllDailyQueue((current) => !current)}
-              className="h-10 rounded-lg border border-blue-100 bg-white px-4 text-sm font-semibold text-[#0753a6] transition hover:border-cyan-400 hover:bg-cyan-50"
+              className="h-10 rounded-lg border border-line bg-surface px-4 text-sm font-semibold text-brand transition hover:border-brand hover:bg-brand-tint"
             >
               {showAllDailyQueue ? "Mostrar menos" : `Ver todas (${filteredDailySalesQueue.length})`}
             </button>
@@ -6672,10 +6715,10 @@ function RecoveryCustomers({
                 setActiveFilter(filter.id);
                 setPage(1);
               }}
-              className={`rounded-lg px-3 py-2 text-sm font-medium ${
+              className={`crm-press h-9 rounded-full px-4 text-sm font-bold ${
                 activeFilter === filter.id
-                  ? "bg-orange-600 text-white"
-                  : "border border-orange-100 bg-white text-slate-600 hover:border-orange-300"
+                  ? "bg-action text-on-action"
+                  : "border border-line bg-surface text-ink-2 hover:border-line-2"
               }`}
             >
               {filter.label}
@@ -6683,21 +6726,21 @@ function RecoveryCustomers({
           ))}
         </div>
         {activeFilter !== "todos" && (
-          <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50/60 px-4 py-3 text-sm font-medium text-slate-700">
+          <div className="mb-4 rounded-lg border border-line bg-brand-tint px-4 py-3 text-sm font-medium text-ink-2">
             Este filtro mostra clientes ainda não contatados e retornos que já chegaram
             à data programada.
           </div>
         )}
 
         {lastWhatsAppCustomer && (
-          <div className="mb-4 flex flex-col gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mb-4 flex flex-col gap-3 rounded-lg border border-warn-line bg-warn-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
-              <MessageCircle className="mt-0.5 shrink-0 text-amber-700" size={18} />
+              <MessageCircle className="mt-0.5 shrink-0 text-warn" size={18} />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-900">
+                <p className="truncate text-sm font-semibold text-ink">
                   WhatsApp aberto para {lastWhatsAppCustomer.name}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-600">
+                <p className="mt-0.5 text-xs text-ink-2">
                   Se o numero estiver errado, corrija aqui e o cliente volta para esta fila.
                 </p>
               </div>
@@ -6706,7 +6749,7 @@ function RecoveryCustomers({
               <button
                 type="button"
                 onClick={() => setContactCorrectionCustomer(lastWhatsAppCustomer)}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-amber-700 px-3 text-sm font-semibold text-white transition hover:bg-amber-800"
+                className="crm-press inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-warn-soft px-3 text-sm font-bold text-warn ring-1 ring-warn-line hover:bg-warn-soft/70"
               >
                 <Pencil size={15} />
                 Corrigir numero
@@ -6716,7 +6759,7 @@ function RecoveryCustomers({
                 onClick={() => setLastWhatsAppCustomer(null)}
                 aria-label="Fechar aviso da ultima tentativa"
                 title="Fechar"
-                className="flex h-10 w-10 items-center justify-center rounded-lg border border-amber-200 bg-white text-slate-600 transition hover:bg-amber-100"
+                className="flex h-10 w-10 items-center justify-center rounded-lg border border-warn-line bg-surface text-ink-2 transition hover:bg-warn-soft"
               >
                 <X size={17} />
               </button>
@@ -6731,18 +6774,18 @@ function RecoveryCustomers({
             const actionStatus = latestContact
               ? {
                   label: "Contato registrado",
-                  className: "bg-emerald-100 text-emerald-800",
+                  className: "bg-ok-soft text-ok",
                   icon: CheckCircle2,
                 }
               : wasClicked
                 ? {
                     label: "WhatsApp clicado",
-                    className: "bg-blue-100 text-blue-800",
+                    className: "bg-brand-soft text-brand",
                     icon: MessageCircle,
                   }
                 : {
                     label: "Não clicado",
-                    className: "bg-orange-100 text-orange-800",
+                    className: "bg-risk-soft text-risk",
                     icon: AlertTriangle,
                   };
             const ActionStatusIcon = actionStatus.icon;
@@ -6750,12 +6793,12 @@ function RecoveryCustomers({
             return (
               <article
                 key={customer.name}
-                className="rounded-xl border border-orange-100 bg-orange-50/45 p-4 transition hover:border-orange-300 hover:bg-white hover:shadow-md"
+                className="rounded-[18px] border border-line bg-surface p-4 shadow-card transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-line-2"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap gap-2">
-                      <span className="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-bold text-orange-700">
+                      <span className="inline-flex rounded-full bg-risk-soft px-2.5 py-1 text-xs font-bold text-risk">
                         {customer.days} dias sem comprar
                       </span>
                       <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${actionStatus.className}`}>
@@ -6763,35 +6806,35 @@ function RecoveryCustomers({
                         {actionStatus.label}
                       </span>
                     </div>
-                    <h2 className="mt-3 font-bold text-slate-900">{customer.name}</h2>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <h2 className="mt-3 font-bold text-ink">{customer.name}</h2>
+                    <p className="mt-1 text-xs text-muted">
                       Última compra em {customer.lastBuy} · {customer.city}
                     </p>
                   </div>
-                  <div className="rounded-lg bg-white px-3 py-2 text-right shadow-sm">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Potencial</p>
-                    <p className="mt-1 text-sm font-bold text-orange-700">{customer.potential}</p>
+                  <div className="rounded-lg bg-surface px-3 py-2 text-right shadow-sm">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-faint">Potencial</p>
+                    <p className="mt-1 text-sm font-bold text-risk">{customer.potential}</p>
                   </div>
                 </div>
 
-                <div className="mt-4 min-h-16 rounded-lg border border-blue-100 bg-white px-3 py-2">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Último contato</p>
+                <div className="mt-4 min-h-16 rounded-lg border border-line bg-surface px-3 py-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-faint">Último contato</p>
                   {latestContact ? (
                     <>
                       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#0753a6]">
+                        <span className="text-xs font-semibold text-brand">
                           {contactOutcomeLabels[latestContact.outcome]}
                         </span>
-                        <span className="text-xs text-slate-500">{latestContact.contactedAt}</span>
+                        <span className="text-xs text-muted">{latestContact.contactedAt}</span>
                       </div>
                       {latestContact.nextContact && (
-                        <p className="mt-1 text-xs text-amber-700">
+                        <p className="mt-1 text-xs text-warn">
                           Retornar em {formatContactDate(latestContact.nextContact)}
                         </p>
                       )}
                     </>
                   ) : (
-                    <p className="mt-2 text-xs font-medium text-orange-700">Nenhuma tentativa registrada</p>
+                    <p className="mt-2 text-xs font-medium text-risk">Nenhuma tentativa registrada</p>
                   )}
                 </div>
 
@@ -6808,7 +6851,7 @@ function RecoveryCustomers({
                   <button
                     type="button"
                     onClick={() => openProfile(customer)}
-                    className="h-11 rounded-lg border border-orange-200 bg-white px-3 text-sm font-semibold text-orange-700 hover:bg-orange-50"
+                    className="h-11 rounded-lg border border-risk-line bg-surface px-3 text-sm font-semibold text-risk hover:bg-risk-soft"
                   >
                     Ver cliente
                   </button>
@@ -6817,8 +6860,8 @@ function RecoveryCustomers({
                     onClick={() => setContactCustomer(customer)}
                     className={`h-11 rounded-lg px-3 text-sm font-semibold transition ${
                       latestContact
-                        ? "border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                        : "bg-[#0753a6] text-white hover:bg-[#063d7c]"
+                        ? "border border-ok-line bg-ok-soft text-ok hover:bg-ok-soft"
+                        : "bg-action text-white hover:bg-action-hover"
                     }`}
                   >
                     {latestContact ? "Atualizar retorno" : "Registrar retorno"}
@@ -6914,39 +6957,39 @@ function WhatsAppMessageSettings({
     <Panel title="Mensagem automática do WhatsApp" icon={MessageCircle} action="Individual por vendedor">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <label className="block min-w-0">
-          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Sua mensagem</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-muted">Sua mensagem</span>
           <textarea
             value={messageTemplate}
             onChange={(event) => setMessageTemplate(event.target.value)}
             maxLength={1500}
             rows={7}
-            className="mt-2 w-full resize-y rounded-xl border border-blue-100 bg-white px-4 py-3 text-sm leading-6 text-[#123252] outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100"
+            className="mt-2 w-full resize-y rounded-xl border border-line bg-surface px-4 py-3 text-sm leading-6 text-ink outline-none transition focus:border-brand focus:ring-2 focus:ring-brand-soft"
           />
         </label>
-        <div className="rounded-xl border border-blue-100 bg-[#f8fbff] p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Campos disponíveis</p>
-          <div className="mt-3 space-y-2 text-sm text-slate-600">
-            <p><strong className="text-[#123252]">{"{saudacao}"}</strong> usa Bom dia, Boa tarde ou Boa noite conforme o horário.</p>
-            <p><strong className="text-[#123252]">{"{vendedor}"}</strong> usa o primeiro nome do vendedor.</p>
-            <p><strong className="text-[#123252]">{"{cliente}"}</strong> usa o primeiro nome do cliente.</p>
+        <div className="rounded-xl border border-line bg-field p-4">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted">Campos disponíveis</p>
+          <div className="mt-3 space-y-2 text-sm text-ink-2">
+            <p><strong className="text-ink">{"{saudacao}"}</strong> usa Bom dia, Boa tarde ou Boa noite conforme o horário.</p>
+            <p><strong className="text-ink">{"{vendedor}"}</strong> usa o primeiro nome do vendedor.</p>
+            <p><strong className="text-ink">{"{cliente}"}</strong> usa o primeiro nome do cliente.</p>
           </div>
           <button
             type="button"
             onClick={() => setMessageTemplate(DEFAULT_WHATSAPP_MESSAGE_TEMPLATE)}
-            className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm font-semibold text-[#0753a6] hover:bg-cyan-50"
+            className="mt-4 inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-brand hover:bg-brand-tint"
           >
             <RefreshCcw size={15} /> Restaurar padrão
           </button>
         </div>
       </div>
-      {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{error}</p>}
-      {status && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700">{status}</p>}
+      {error && <p className="mt-3 rounded-lg bg-lost-soft px-3 py-2 text-sm font-semibold text-lost">{error}</p>}
+      {status && <p className="mt-3 rounded-lg bg-ok-soft px-3 py-2 text-sm font-semibold text-ok">{status}</p>}
       <div className="mt-4 flex justify-end">
         <button
           type="button"
           onClick={() => void saveMessage()}
           disabled={saving}
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0753a6] px-4 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-action px-4 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto"
         >
           <CheckCircle2 size={17} /> {saving ? "Salvando..." : "Salvar mensagem"}
         </button>
@@ -7007,8 +7050,8 @@ function Customers({
       <PageTitle eyebrow="Base comercial" title="Clientes" description="Carteira segmentada por risco, vendedor e qualidade cadastral." />
       <Panel title="Carteira de clientes" icon={UsersRound} action={`${filtered.length} de ${customers.length} clientes`}>
         <div className="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-[1.2fr_repeat(4,0.7fr)]">
-          <div className="flex h-11 items-center gap-2 rounded-lg border border-blue-100 bg-[#f8fbff] px-3 focus-within:border-cyan-400">
-            <Search size={17} className="text-slate-400" />
+          <div className="flex h-11 items-center gap-2 rounded-lg border border-line bg-field px-3 focus-within:border-brand">
+            <Search size={17} className="text-faint" />
             <input
               value={query}
               onChange={(event) => {
@@ -7084,7 +7127,7 @@ function Customers({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1220px] border-separate border-spacing-y-2 text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-slate-400">
+              <tr className="text-left text-xs uppercase tracking-wide text-faint">
                 {["Nome", "WhatsApp", "Última compra", "Status", "Vendedor preferencial", "Score", "Cadastro", "Potencial perdido", ""].map((head) => (
                   <th key={head} className="px-3 py-2 font-semibold">{head}</th>
                 ))}
@@ -7092,19 +7135,19 @@ function Customers({
             </thead>
             <tbody>
               {visibleCustomers.map((customer) => (
-                <tr key={customer.id} className="bg-[#f8fbff] shadow-sm transition hover:bg-white hover:shadow-md">
+                <tr key={customer.id} className="bg-field shadow-sm transition hover:bg-surface hover:shadow-md">
                   <td className="rounded-l-lg px-3 py-4">
-                    <p className="font-semibold text-slate-950">{customer.name}</p>
-                    <p className="text-xs text-slate-500">{customer.city} · {customer.category}</p>
+                    <p className="font-semibold text-ink">{customer.name}</p>
+                    <p className="text-xs text-muted">{customer.city} · {customer.category}</p>
                   </td>
-                  <td className="px-3 py-4 text-slate-600">{customer.phone}</td>
-                  <td className="px-3 py-4 text-slate-600">{customer.lastBuy}</td>
+                  <td className="px-3 py-4 text-ink-2">{customer.phone}</td>
+                  <td className="px-3 py-4 text-ink-2">{customer.lastBuy}</td>
                   <td className="px-3 py-4">
                     <StatusBadge status={customer.activityStatus} label={`${customer.status} · ${customer.days}d`} />
                   </td>
                   <td className="px-3 py-4">
-                    <p className="font-medium text-slate-800">{customer.preferredSeller}</p>
-                    <p className="text-xs text-slate-500">{customer.sellerAffinity}% de afinidade</p>
+                    <p className="font-medium text-ink">{customer.preferredSeller}</p>
+                    <p className="text-xs text-muted">{customer.sellerAffinity}% de afinidade</p>
                   </td>
                   <td className="px-3 py-4">
                     <Score value={customer.score} />
@@ -7112,7 +7155,7 @@ function Customers({
                   <td className="px-3 py-4">
                     <QualityBadge status={customer.qualityStatus} score={customer.qualityScore} />
                   </td>
-                  <td className="px-3 py-4 font-semibold text-orange-700">{customer.potential}</td>
+                  <td className="px-3 py-4 font-semibold text-risk">{customer.potential}</td>
                   <td className="rounded-r-lg px-3 py-4 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <WhatsAppButton
@@ -7122,7 +7165,7 @@ function Customers({
                         onRegisterContact={onRegisterContact}
                         compact
                       />
-                      <button onClick={() => openProfile(customer)} className="rounded-lg bg-[#0753a6] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#063d7c]">
+                      <button onClick={() => openProfile(customer)} className="rounded-lg bg-action px-3 py-2 text-xs font-semibold text-white transition hover:bg-action-hover">
                         Abrir perfil
                       </button>
                     </div>
@@ -7185,12 +7228,12 @@ function CustomerProfile({
       <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
         <Panel title="Dados do cliente" icon={UserRound}>
           <div className="flex items-start gap-4">
-            <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-[#0753a6] text-lg font-semibold text-white shadow-lg shadow-blue-900/15">
+            <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-action text-lg font-semibold text-white shadow-lg shadow-black/10">
               {customer.name.slice(0, 2).toUpperCase()}
             </div>
             <div>
               <h2 className="text-xl font-semibold">{customer.name}</h2>
-              <p className="mt-1 text-sm text-slate-500">{customer.city} · {customer.category}</p>
+              <p className="mt-1 text-sm text-muted">{customer.city} · {customer.category}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <Badge><Phone size={14} /> {customer.phone}</Badge>
                 <Badge><MessageCircle size={14} /> {customer.whatsapp ? "WhatsApp ativo" : "Sem WhatsApp"}</Badge>
@@ -7220,8 +7263,8 @@ function CustomerProfile({
               `Qualidade cadastral ${customer.qualityStatus}: ${customer.qualityScore} de 100 pontos.`,
               `Cliente não compra há ${customer.days} dias e possui potencial perdido estimado em ${customer.potential}.`,
             ].map((item) => (
-              <div key={item} className="flex gap-3 rounded-lg border border-cyan-200 bg-cyan-50/70 p-4 text-sm text-slate-800">
-                <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-cyan-600" />
+              <div key={item} className="flex gap-3 rounded-lg border border-line-2 bg-brand-tint p-4 text-sm text-ink">
+                <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-brand" />
                 {item}
               </div>
             ))}
@@ -7244,30 +7287,30 @@ function CustomerProfile({
       />
       <Panel title="Histórico de tentativas de contato" icon={MessageCircle} action={`${contactRecords.length} registros`}>
         {contactRecords.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-blue-200 bg-[#f8fbff] px-4 py-6 text-center">
-            <p className="text-sm font-semibold text-slate-700">Nenhum retorno comercial registrado</p>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className="rounded-lg border border-dashed border-line-2 bg-field px-4 py-6 text-center">
+            <p className="text-sm font-semibold text-ink-2">Nenhum retorno comercial registrado</p>
+            <p className="mt-1 text-xs text-muted">
               As tentativas de contato e respostas do cliente aparecerão aqui.
             </p>
           </div>
         ) : (
           <div className="grid gap-3">
             {contactRecords.map((record) => (
-              <div key={record.id} className="rounded-lg border border-blue-100 bg-[#f8fbff] p-4">
+              <div key={record.id} className="rounded-lg border border-line bg-field p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="font-semibold text-slate-900">{contactOutcomeLabels[record.outcome]}</p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="font-semibold text-ink">{contactOutcomeLabels[record.outcome]}</p>
+                    <p className="mt-1 text-xs text-muted">
                       {record.channel} · {record.contactedAt} · {record.responsible}
                     </p>
                   </div>
                   {record.nextContact && (
-                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                    <span className="rounded-full bg-warn-soft px-3 py-1 text-xs font-semibold text-warn">
                       Retornar em {formatContactDate(record.nextContact)}
                     </span>
                   )}
                 </div>
-                {record.note && <p className="mt-3 text-sm text-slate-600">{record.note}</p>}
+                {record.note && <p className="mt-3 text-sm text-ink-2">{record.note}</p>}
               </div>
             ))}
           </div>
@@ -7278,9 +7321,9 @@ function CustomerProfile({
         icon={ShoppingBag}
         action={`${customerSales.length} vendas · ${purchasedItems.length} itens`}
       >
-        <div className="overflow-x-auto rounded-lg border border-blue-100">
+        <div className="overflow-x-auto rounded-lg border border-line">
           <table className="min-w-[860px] w-full text-left text-sm">
-            <thead className="bg-[#f1f8ff] text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="bg-field text-xs font-semibold uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-4 py-3">Data</th>
                 <th className="px-4 py-3">Venda</th>
@@ -7289,7 +7332,7 @@ function CustomerProfile({
                 <th className="px-4 py-3 text-right">Total</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-blue-50 bg-white">
+            <tbody className="divide-y divide-line bg-surface">
               {customerSales.map((sale) => {
                 const currentItems = purchasedItems.filter(
                   (item) => item.saleId === sale.id,
@@ -7300,10 +7343,10 @@ function CustomerProfile({
                     <td className="whitespace-nowrap px-4 py-4 font-medium">
                       {formatContactDate(sale.soldAt)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-4 text-slate-500">
+                    <td className="whitespace-nowrap px-4 py-4 text-muted">
                       #{sale.uniplusId}
                     </td>
-                    <td className="px-4 py-4 text-slate-600">
+                    <td className="px-4 py-4 text-ink-2">
                       {seller?.name ?? "Não atribuído"}
                     </td>
                     <td className="px-4 py-4">
@@ -7311,12 +7354,12 @@ function CustomerProfile({
                         {currentItems.map((item) => (
                           <div
                             key={item.id}
-                            className="flex items-start justify-between gap-4 rounded-md bg-[#f8fbff] px-3 py-2"
+                            className="flex items-start justify-between gap-4 rounded-md bg-field px-3 py-2"
                           >
-                            <span className="font-medium text-slate-700">
+                            <span className="font-medium text-ink-2">
                               {item.productName}
                             </span>
-                            <span className="shrink-0 text-xs font-semibold text-cyan-700">
+                            <span className="shrink-0 text-xs font-semibold text-brand">
                               {item.quantity} un.
                             </span>
                           </div>
@@ -7349,11 +7392,11 @@ function CustomerProfile({
               ...customerAlerts.slice(0, 3).map((alert) => `${alert.product} · previsto ${alert.recommended}`),
             ],
           ].map(([title, ...items]) => (
-            <div key={title} className="rounded-lg border border-blue-100 bg-[#f8fbff] p-4">
+            <div key={title} className="rounded-lg border border-line bg-field p-4">
               <p className="font-semibold">{title}</p>
               <div className="mt-4 space-y-3">
                 {(items.length ? items : ["Nenhum registro disponível"]).map((item) => (
-                  <div key={item} className="border-l-2 border-cyan-500 pl-3 text-sm text-slate-600">{item}</div>
+                  <div key={item} className="border-l-2 border-brand pl-3 text-sm text-ink-2">{item}</div>
                 ))}
               </div>
             </div>
@@ -7555,7 +7598,7 @@ function RepurchaseAlerts({
         icon={Bell}
         action={`${filteredAlerts.length} alertas`}
       >
-        <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-blue-100 bg-[#f8fbff] p-1.5 sm:w-fit">
+        <div className="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-line bg-field p-1.5 sm:w-fit">
           {[
             ["pendentes", `Pendentes (${pendingCount})`],
             ["contatados", `Contatados (${contactedCount})`],
@@ -7571,16 +7614,16 @@ function RepurchaseAlerts({
               }}
               className={`rounded-lg px-4 py-2 text-sm font-bold transition ${
                 queue === value
-                  ? "bg-[#0753a6] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-white"
+                  ? "bg-action text-white shadow-sm"
+                  : "text-ink-2 hover:bg-surface"
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-        <div className="mb-4 rounded-xl border border-orange-100 bg-orange-50/45 p-3">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-orange-700">
+        <div className="mb-4 rounded-[18px] bg-risk-soft/70 p-3">
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-risk">
             Acompanhamento do contato
           </p>
           <div className="flex flex-wrap gap-2">
@@ -7592,10 +7635,10 @@ function RepurchaseAlerts({
                   setContactFilter(contactOption.id);
                   setPage(1);
                 }}
-                className={`h-10 rounded-lg px-3 text-sm font-semibold transition ${
+                className={`crm-press h-9 rounded-full px-4 text-sm font-bold ${
                   contactFilter === contactOption.id
-                    ? "bg-orange-600 text-white"
-                    : "border border-orange-100 bg-white text-slate-600 hover:border-orange-300"
+                    ? "bg-action text-on-action"
+                    : "border border-line bg-surface text-ink-2 hover:border-line-2"
                 }`}
               >
                 {contactOption.label}
@@ -7604,8 +7647,8 @@ function RepurchaseAlerts({
           </div>
         </div>
         <div className="mb-4 flex flex-wrap gap-2">
-          <div className="flex h-11 min-w-[min(100%,22rem)] flex-1 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-[#0753a6] focus-within:border-cyan-400">
-            <Search size={17} className="shrink-0 text-slate-400" />
+          <div className="flex h-11 min-w-[min(100%,22rem)] flex-1 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm text-brand focus-within:border-brand">
+            <Search size={17} className="shrink-0 text-faint" />
             <label className="sr-only" htmlFor="repurchase-product-search">
               Produto com recompra
             </label>
@@ -7618,7 +7661,7 @@ function RepurchaseAlerts({
                 setPage(1);
               }}
               placeholder="Produto configurado, ex: SIMPARIC TRIO"
-              className="min-w-0 flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
+              className="min-w-0 flex-1 bg-transparent text-sm text-ink-2 outline-none placeholder:text-faint"
             />
             {repurchaseProductSearch && (
               <button
@@ -7627,7 +7670,7 @@ function RepurchaseAlerts({
                   setRepurchaseProductSearch("");
                   setPage(1);
                 }}
-                className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-md p-1 text-faint transition hover:bg-surface-3 hover:text-ink-2"
                 aria-label="Limpar produto"
               >
                 <X size={15} />
@@ -7672,8 +7715,8 @@ function RepurchaseAlerts({
               }}
               className={`rounded-lg px-3 py-2 text-sm font-medium ${
                 filter === value
-                  ? "bg-[#0753a6] text-white"
-                  : "border border-blue-100 bg-white text-slate-600 hover:border-cyan-400"
+                  ? "bg-action text-white"
+                  : "border border-line bg-surface text-ink-2 hover:border-brand"
               }`}
             >
               {label}
@@ -7681,7 +7724,7 @@ function RepurchaseAlerts({
           ))}
         </div>
         {actionError && (
-          <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+          <p className="mb-4 rounded-lg border border-lost-line bg-lost-soft px-3 py-2 text-sm font-semibold text-lost">
             {actionError}
           </p>
         )}
@@ -7699,15 +7742,15 @@ function RepurchaseAlerts({
             const hasDueFollowUp = dueFollowUpCustomerIds.has(alert.customerId);
             const wasClicked = clickedCustomerIds.includes(alert.customerId);
             const contactStatus = hasDueFollowUp
-              ? { label: "Retorno vencido", className: "bg-red-100 text-red-700" }
+              ? { label: "Retorno vencido", className: "bg-lost-soft text-lost" }
               : latestContact
-                ? { label: "Contato registrado", className: "bg-emerald-100 text-emerald-700" }
+                ? { label: "Contato registrado", className: "bg-ok-soft text-ok" }
                 : wasClicked
-                  ? { label: "WhatsApp clicado", className: "bg-blue-100 text-blue-700" }
-                  : { label: "Não clicado", className: "bg-orange-100 text-orange-700" };
+                  ? { label: "WhatsApp clicado", className: "bg-brand-soft text-brand" }
+                  : { label: "Não clicado", className: "bg-risk-soft text-risk" };
 
             return (
-              <div key={alert.id} className="rounded-lg border border-blue-100 bg-[#f8fbff] p-4 transition hover:bg-white hover:shadow-md">
+              <div key={alert.id} className="rounded-lg border border-line bg-field p-4 transition hover:bg-surface hover:shadow-md">
                 <div className="grid gap-3 md:grid-cols-[1.2fr_1.15fr_0.8fr_0.8fr_0.9fr_auto]">
                   <Metric label="Produto" value={alert.product} />
                   <Metric label="Cliente" value={alert.client} />
@@ -7719,9 +7762,9 @@ function RepurchaseAlerts({
                     value={overdueDays === 0 ? "Vence hoje" : `${overdueDays} dia(s)`}
                   />
                 </div>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-blue-100 pt-3">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                   <div className="flex flex-wrap gap-2">
-                    <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-slate-600">
+                    <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-2">
                       Status: {status.replace("_", " ")}
                     </span>
                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${contactStatus.className}`}>
@@ -7777,8 +7820,8 @@ function RepurchaseAlerts({
           )}
         </div>
         {totalPages > 1 && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-blue-100 pt-4">
-            <p className="text-sm text-slate-500">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <p className="text-sm text-muted">
               Exibindo {(currentPage - 1) * pageSize + 1} a{" "}
               {Math.min(currentPage * pageSize, filteredAlerts.length)} de{" "}
               {filteredAlerts.length} alertas
@@ -7788,11 +7831,11 @@ function RepurchaseAlerts({
                 type="button"
                 disabled={currentPage === 1}
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
-                className="rounded-lg border border-blue-100 bg-white px-3 py-2 text-sm font-medium text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink-2 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Anterior
               </button>
-              <span className="text-sm font-semibold text-slate-700">
+              <span className="text-sm font-semibold text-ink-2">
                 Página {page} de {totalPages}
               </span>
               <button
@@ -7801,7 +7844,7 @@ function RepurchaseAlerts({
                 onClick={() =>
                   setPage((current) => Math.min(totalPages, current + 1))
                 }
-                className="rounded-lg border border-blue-100 bg-white px-3 py-2 text-sm font-medium text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink-2 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Próxima
               </button>
@@ -7962,9 +8005,9 @@ function ManualAlertPanel({
         }}
       >
         {!compact && (
-          <div className="rounded-xl border border-cyan-200 bg-cyan-50/70 p-4">
-            <p className="text-sm font-bold text-[#0753a6]">Preenchimento manual controlado</p>
-            <p className="mt-1 text-xs leading-5 text-slate-600">
+          <div className="rounded-xl border border-line-2 bg-brand-tint p-4">
+            <p className="text-sm font-bold text-brand">Preenchimento manual controlado</p>
+            <p className="mt-1 text-xs leading-5 text-ink-2">
               O alerta so sera criado depois que cliente, produto, recorrencia, data e prioridade forem escolhidos.
             </p>
           </div>
@@ -8019,7 +8062,7 @@ function ManualAlertPanel({
           <ManualAlertToggle checked={alsoWhatsapp} onChange={setAlsoWhatsapp} />
         </div>
         {(error || savedMessage) && (
-          <p className={`text-sm font-semibold ${error ? "text-red-700" : "text-emerald-700"}`}>
+          <p className={`text-sm font-semibold ${error ? "text-lost" : "text-ok"}`}>
             {error || savedMessage}
           </p>
         )}
@@ -8027,7 +8070,7 @@ function ManualAlertPanel({
           <button
             type="submit"
             disabled={saving}
-            className="flex h-11 min-w-36 items-center justify-center gap-2 rounded-lg bg-[#0753a6] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#063d7c] disabled:opacity-60"
+            className="flex h-11 min-w-36 items-center justify-center gap-2 rounded-lg bg-action px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-action-hover disabled:opacity-60"
           >
             <Bell size={16} />
             {saving ? "Salvando" : "Salvar alerta"}
@@ -8133,11 +8176,11 @@ function ManualAlertPicker<T extends { id: string }>({
   return (
     <div className="relative">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</span>
-        {optional && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-500">Opcional</span>}
+        <span className="text-xs font-bold uppercase tracking-wide text-muted">{label}</span>
+        {optional && <span className="rounded-full bg-surface-3 px-2 py-0.5 text-[10px] font-bold uppercase text-muted">Opcional</span>}
       </div>
-      <div className="group flex min-h-12 items-center gap-3 rounded-xl border border-blue-100 bg-white px-3 shadow-sm transition focus-within:border-cyan-400 focus-within:ring-4 focus-within:ring-cyan-100">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-50 text-[#0753a6]">
+      <div className="group flex min-h-12 items-center gap-3 rounded-xl border border-line bg-surface px-3 shadow-sm transition focus-within:border-brand focus-within:ring-4 focus-within:ring-brand-soft">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-tint text-brand">
           <Icon size={16} />
         </span>
         <input
@@ -8156,7 +8199,7 @@ function ManualAlertPicker<T extends { id: string }>({
           }}
           autoComplete="off"
           placeholder={placeholder}
-          className="h-12 min-w-0 flex-1 bg-transparent text-sm font-semibold text-slate-800 outline-none placeholder:text-slate-400"
+          className="h-12 min-w-0 flex-1 bg-transparent text-sm font-semibold text-ink outline-none placeholder:text-faint"
         />
         {selectedItem && (
           <button
@@ -8168,23 +8211,23 @@ function ManualAlertPicker<T extends { id: string }>({
               setQuery("");
               setOpen(true);
             }}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-50 hover:text-slate-700"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-faint transition hover:bg-surface-2 hover:text-ink-2"
           >
             <X size={15} />
           </button>
         )}
       </div>
       {selectedItem && (
-        <div className="mt-2 flex items-start gap-2 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+        <div className="mt-2 flex items-start gap-2 rounded-lg border border-ok-line bg-ok-soft px-3 py-2 text-xs text-ok">
           <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
           <span>
             <span className="font-bold">{getTitle(selectedItem)}</span>
-            {getSubtitle(selectedItem) && <span className="block text-emerald-700">{getSubtitle(selectedItem)}</span>}
+            {getSubtitle(selectedItem) && <span className="block text-ok">{getSubtitle(selectedItem)}</span>}
           </span>
         </div>
       )}
       {open && (
-        <div className="absolute left-0 right-0 top-[72px] z-30 overflow-hidden rounded-xl border border-blue-100 bg-white shadow-2xl">
+        <div className="absolute left-0 right-0 top-[72px] z-30 overflow-hidden rounded-xl border border-line bg-surface shadow-2xl">
           <div className="max-h-72 overflow-y-auto p-2">
             {visibleItems.map((item) => (
               <button
@@ -8196,19 +8239,19 @@ function ManualAlertPicker<T extends { id: string }>({
                   setQuery("");
                   setOpen(false);
                 }}
-                className="flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition hover:bg-cyan-50"
+                className="flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition hover:bg-brand-tint"
               >
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f1f8ff] text-[#0753a6]">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-field text-brand">
                   <Icon size={15} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold text-slate-900">{getTitle(item)}</span>
-                  {getSubtitle(item) && <span className="mt-0.5 block truncate text-xs text-slate-500">{getSubtitle(item)}</span>}
+                  <span className="block truncate text-sm font-bold text-ink">{getTitle(item)}</span>
+                  {getSubtitle(item) && <span className="mt-0.5 block truncate text-xs text-muted">{getSubtitle(item)}</span>}
                 </span>
               </button>
             ))}
             {!visibleItems.length && (
-              <div className="rounded-lg border border-dashed border-blue-100 bg-[#f8fbff] px-3 py-4 text-center text-sm font-semibold text-slate-500">
+              <div className="rounded-lg border border-dashed border-line bg-field px-3 py-4 text-center text-sm font-semibold text-muted">
                 {emptyText}
               </div>
             )}
@@ -8236,7 +8279,7 @@ function ManualAlertInput({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="text-xs font-bold uppercase tracking-wide text-muted">{label}</span>
       <input
         type={type}
         value={value}
@@ -8244,9 +8287,9 @@ function ManualAlertInput({
         autoComplete="off"
         inputMode={type === "number" ? "numeric" : undefined}
         placeholder={placeholder}
-        className="mt-2 h-12 w-full rounded-xl border border-blue-100 bg-white px-3 text-sm font-semibold text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-cyan-400 focus:ring-4 focus:ring-cyan-100"
+        className="mt-2 h-12 w-full rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink shadow-sm outline-none transition placeholder:text-faint focus:border-brand focus:ring-4 focus:ring-brand-soft"
       />
-      {helper && <span className="mt-1 block text-xs leading-5 text-slate-500">{helper}</span>}
+      {helper && <span className="mt-1 block text-xs leading-5 text-muted">{helper}</span>}
     </label>
   );
 }
@@ -8259,14 +8302,14 @@ function ManualAlertPriorityPicker({
   onChange: (value: AlertRow["priorityCode"] | "") => void;
 }) {
   const options: Array<{ value: AlertRow["priorityCode"]; label: string; description: string; selectedClass: string }> = [
-    { value: "alta", label: "Alta", description: "Contato urgente", selectedClass: "border-red-300 bg-red-50 text-red-700" },
-    { value: "media", label: "Media", description: "Acompanhar em breve", selectedClass: "border-amber-300 bg-amber-50 text-amber-700" },
-    { value: "baixa", label: "Baixa", description: "Fila normal", selectedClass: "border-blue-300 bg-blue-50 text-blue-700" },
+    { value: "alta", label: "Alta", description: "Contato urgente", selectedClass: "border-lost-line bg-lost-soft text-lost" },
+    { value: "media", label: "Media", description: "Acompanhar em breve", selectedClass: "border-warn-line bg-warn-soft text-warn" },
+    { value: "baixa", label: "Baixa", description: "Fila normal", selectedClass: "border-line-2 bg-brand-tint text-brand" },
   ];
 
   return (
     <div>
-      <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Prioridade</span>
+      <span className="text-xs font-bold uppercase tracking-wide text-muted">Prioridade</span>
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
         {options.map((option) => {
           const selected = value === option.value;
@@ -8279,7 +8322,7 @@ function ManualAlertPriorityPicker({
               className={`min-h-12 rounded-xl border px-3 py-2 text-left text-sm transition ${
                 selected
                   ? option.selectedClass
-                  : "border-blue-100 bg-white text-slate-600 hover:border-cyan-300 hover:bg-cyan-50"
+                  : "border-line bg-surface text-ink-2 hover:border-brand hover:bg-brand-tint"
               }`}
             >
               <span className="block font-bold">{option.label}</span>
@@ -8295,9 +8338,9 @@ function ManualAlertPriorityPicker({
 function ManualAlertLockedField({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <span className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</span>
-      <div className="mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-blue-100 bg-[#f8fbff] px-3 text-sm font-bold text-slate-800">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-50 text-[#0753a6]">
+      <span className="text-xs font-bold uppercase tracking-wide text-muted">{label}</span>
+      <div className="mt-2 flex min-h-12 items-center gap-3 rounded-xl border border-line bg-field px-3 text-sm font-bold text-ink">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-tint text-brand">
           <CheckCircle2 size={16} />
         </span>
         {value}
@@ -8314,11 +8357,11 @@ function ManualAlertToggle({ checked, onChange }: { checked: boolean; onChange: 
       onClick={() => onChange(!checked)}
       className={`flex min-h-12 items-center gap-3 self-end rounded-xl border px-3 py-2 text-left text-sm font-semibold transition ${
         checked
-          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-          : "border-blue-100 bg-white text-slate-600 hover:border-cyan-300 hover:bg-cyan-50"
+          ? "border-ok-line bg-ok-soft text-ok"
+          : "border-line bg-surface text-ink-2 hover:border-brand hover:bg-brand-tint"
       }`}
     >
-      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${checked ? "bg-emerald-100" : "bg-[#f1f8ff]"}`}>
+      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${checked ? "bg-ok-soft" : "bg-field"}`}>
         {checked ? <CheckCircle2 size={16} /> : <MessageCircle size={16} />}
       </span>
       Lembrar contato por WhatsApp
@@ -8523,8 +8566,8 @@ function SellerPortfolioBySeller({
       <Panel title={canSwitchSeller ? "Selecionar vendedor" : "Minha carteira"} icon={UserRound} action={`${sellers.length} vendedores ativos`}>
         {canSwitchSeller && (
           <div className="mb-4 grid gap-3 lg:grid-cols-[1fr_auto]">
-            <div className="flex h-11 items-center gap-2 rounded-lg border border-blue-100 bg-[#f8fbff] px-3 focus-within:border-cyan-400">
-              <Search size={17} className="text-slate-400" />
+            <div className="flex h-11 items-center gap-2 rounded-lg border border-line bg-field px-3 focus-within:border-brand">
+              <Search size={17} className="text-faint" />
               <input
                 value={sellerQuery}
                 onChange={(event) => setSellerQuery(event.target.value)}
@@ -8540,8 +8583,8 @@ function SellerPortfolioBySeller({
               }}
               className={`h-11 rounded-lg px-4 text-sm font-bold transition ${
                 sellerId === "todos"
-                  ? "bg-[#0753a6] text-white"
-                  : "border border-blue-100 bg-white text-[#0753a6] hover:border-cyan-400 hover:bg-cyan-50"
+                  ? "bg-action text-white"
+                  : "border border-line bg-surface text-brand hover:border-brand hover:bg-brand-tint"
               }`}
             >
               Todos os vendedores
@@ -8562,17 +8605,17 @@ function SellerPortfolioBySeller({
               disabled={!canSwitchSeller}
               className={`rounded-xl border p-4 text-left transition ${
                 item.id === seller?.id
-                  ? "border-cyan-400 bg-cyan-50 shadow-sm"
-                  : "border-blue-100 bg-[#f8fbff] hover:border-cyan-300"
+                  ? "border-brand bg-brand-tint shadow-sm"
+                  : "border-line bg-field hover:border-brand"
               } ${canSwitchSeller ? "" : "cursor-default"}`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-bold text-slate-900">{item.name}</p>
-                  <p className="mt-1 text-xs text-slate-500">{customerCount} clientes na carteira</p>
+                  <p className="font-bold text-ink">{item.name}</p>
+                  <p className="mt-1 text-xs text-muted">{customerCount} clientes na carteira</p>
                 </div>
                 {item.id === seller?.id && (
-                  <span className="rounded-full bg-white px-2 py-1 text-[10px] font-bold uppercase text-cyan-700">
+                  <span className="rounded-full bg-surface px-2 py-1 text-[10px] font-bold uppercase text-brand">
                     Selecionado
                   </span>
                 )}
@@ -8595,16 +8638,16 @@ function SellerPortfolioBySeller({
         <MetricCard label={seller ? "Taxa de conversão" : "Conversão média"} value={conversionMetric} />
       </div>
       <Panel title={portfolioTitle} icon={UsersRound} action={`${visibleCustomers.length} de ${sellerCustomers.length} clientes`}>
-        <p className="mb-4 text-sm text-slate-500">{portfolioDescription}</p>
+        <p className="mb-4 text-sm text-muted">{portfolioDescription}</p>
         <div className="grid gap-3 lg:grid-cols-2">
           {visibleCustomers.map((customer) => (
             <div
               key={customer.id}
-              className="grid gap-3 rounded-lg border border-blue-100 bg-[#f8fbff] p-4 transition hover:border-cyan-400 hover:bg-white md:grid-cols-[1fr_auto]"
+              className="grid gap-3 rounded-lg border border-line bg-field p-4 transition hover:border-brand hover:bg-surface md:grid-cols-[1fr_auto]"
             >
               <div>
-                <p className="font-bold text-slate-900">{customer.name}</p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="font-bold text-ink">{customer.name}</p>
+                <p className="mt-1 text-xs text-muted">
                   {customer.city || "Cidade nao informada"} · {customer.sellerAffinity}% de afinidade · {customer.preferredSeller}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -8613,8 +8656,8 @@ function SellerPortfolioBySeller({
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-xs uppercase tracking-wide text-slate-400">Potencial</p>
-                <p className="mt-1 font-bold text-orange-700">{customer.potential}</p>
+                <p className="text-xs uppercase tracking-wide text-faint">Potencial</p>
+                <p className="mt-1 font-bold text-risk">{customer.potential}</p>
                 <div className="mt-3 flex flex-wrap justify-end gap-2">
                   <WhatsAppButton
                     customer={customer}
@@ -8626,14 +8669,14 @@ function SellerPortfolioBySeller({
                   <button
                     type="button"
                     onClick={() => setContactCustomer(customer)}
-                    className="rounded-lg border border-cyan-200 bg-white px-3 py-2 text-xs font-semibold text-[#0753a6] transition hover:bg-cyan-50"
+                    className="rounded-lg border border-line-2 bg-surface px-3 py-2 text-xs font-semibold text-brand transition hover:bg-brand-tint"
                   >
                     Registrar retorno
                   </button>
                   <button
                     type="button"
                     onClick={() => openProfile(customer)}
-                    className="rounded-lg bg-[#0753a6] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#063d7c]"
+                    className="rounded-lg bg-action px-3 py-2 text-xs font-semibold text-white transition hover:bg-action-hover"
                   >
                     Abrir perfil
                   </button>
@@ -8648,7 +8691,7 @@ function SellerPortfolioBySeller({
             <button
               type="button"
               onClick={() => setVisibleLimit((current) => current + 30)}
-              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-blue-100 bg-white px-4 text-sm font-bold text-[#0753a6] hover:border-cyan-400 hover:bg-cyan-50"
+              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-bold text-brand hover:border-brand hover:bg-brand-tint"
             >
               <MoreHorizontal size={17} />
               Ver mais 30
@@ -8711,11 +8754,11 @@ function DataHealth({
           {qualityOrder.map((status) => {
             const total = customers.filter((customer) => customer.qualityStatus === status).length;
             return (
-              <div key={status} className="rounded-xl border border-blue-100 bg-[#f8fbff] p-4">
+              <div key={status} className="rounded-xl border border-line bg-field p-4">
                 <QualityBadge status={status} score={total} suffix="clientes" />
-                <div className="mt-4 h-2 rounded-full bg-slate-100">
+                <div className="mt-4 h-2 rounded-full bg-surface-3">
                   <div
-                    className="h-2 rounded-full bg-gradient-to-r from-[#0753a6] to-cyan-400"
+                    className="h-2 rounded-full bg-gradient-to-r from-brand to-sun"
                     style={{ width: `${customers.length ? (total / customers.length) * 100 : 0}%` }}
                   />
                 </div>
@@ -8734,11 +8777,11 @@ function DataHealth({
                 key={customer.id}
                 type="button"
                 onClick={() => openProfile(customer)}
-                className="flex items-center justify-between gap-3 rounded-lg border border-blue-100 bg-[#f8fbff] p-4 text-left hover:border-cyan-400 hover:bg-white"
+                className="flex items-center justify-between gap-3 rounded-lg border border-line bg-field p-4 text-left hover:border-brand hover:bg-surface"
               >
                 <div>
-                  <p className="font-semibold text-slate-900">{customer.name}</p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="font-semibold text-ink">{customer.name}</p>
+                  <p className="mt-1 text-xs text-muted">
                     {!customer.whatsapp ? "Sem WhatsApp · " : ""}
                     {!customer.document ? "Sem CPF/CNPJ · " : ""}
                     {customer.city}
@@ -8804,7 +8847,7 @@ function Opportunities({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageTitle eyebrow="Venda cruzada" title="Central de oportunidades" description="Oportunidades de Lona sugeridas a partir do comportamento de compra." />
-        <button type="button" onClick={() => setEditing("new")} className="flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0753a6] px-4 text-sm font-semibold text-white hover:bg-[#063d7c] sm:w-auto">
+        <button type="button" onClick={() => setEditing("new")} className="flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-action px-4 text-sm font-semibold text-white hover:bg-action-hover sm:w-auto">
           <Plus size={17} />
           Nova oportunidade
         </button>
@@ -8818,17 +8861,17 @@ function Opportunities({
       <Panel title="Campanhas sugeridas" icon={Target} action="Agrupadas por produto">
         <div className="grid gap-3 xl:grid-cols-3">
           {opportunityGroups.map((group) => (
-            <article key={group.productName} className="rounded-lg border border-blue-100 bg-[#f8fbff] p-4">
+            <article key={group.productName} className="rounded-lg border border-line bg-field p-4">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Produto sugerido</p>
-                  <h2 className="mt-1 break-words text-lg font-black text-[#123252]">{group.productName}</h2>
+                  <p className="text-xs font-bold uppercase tracking-wide text-faint">Produto sugerido</p>
+                  <h2 className="mt-1 break-words text-lg font-black text-ink">{group.productName}</h2>
                 </div>
-                <span className="w-fit rounded-full bg-cyan-50 px-3 py-1 text-xs font-bold text-cyan-700">
+                <span className="w-fit rounded-full bg-brand-tint px-3 py-1 text-xs font-bold text-brand">
                   {group.averageConfidence}% confiança
                 </span>
               </div>
-              <p className="mt-3 text-sm leading-5 text-slate-600">
+              <p className="mt-3 text-sm leading-5 text-ink-2">
                 Use como campanha de venda cruzada: a equipe aborda clientes que compraram itens relacionados e registra o retorno para medir resultado.
               </p>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -8838,9 +8881,9 @@ function Opportunities({
               </div>
               <div className="mt-4 space-y-2">
                 {group.topCustomers.map((customer) => (
-                  <div key={customer} className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-white px-3 py-2 text-xs">
-                    <span className="min-w-0 break-words font-semibold text-slate-700">{customer}</span>
-                    <ChevronRight size={14} className="shrink-0 text-slate-400" />
+                  <div key={customer} className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-surface px-3 py-2 text-xs">
+                    <span className="min-w-0 break-words font-semibold text-ink-2">{customer}</span>
+                    <ChevronRight size={14} className="shrink-0 text-faint" />
                   </div>
                 ))}
               </div>
@@ -8851,8 +8894,8 @@ function Opportunities({
       </Panel>
       <Panel title="Clientes alvo" icon={ShoppingBag} action={`${visibleItems.length} de ${filteredItems.length} oportunidades Lona`}>
         <div className="mb-4 grid gap-3 md:grid-cols-[1.2fr_0.75fr_0.9fr]">
-          <div className="flex h-11 items-center gap-2 rounded-lg border border-blue-100 bg-[#f8fbff] px-3 focus-within:border-cyan-400">
-            <Search size={17} className="text-slate-400" />
+          <div className="flex h-11 items-center gap-2 rounded-lg border border-line bg-field px-3 focus-within:border-brand">
+            <Search size={17} className="text-faint" />
             <input
               value={query}
               onChange={(event) => {
@@ -8894,28 +8937,28 @@ function Opportunities({
             const customer = customers.find((entry) => entry.id === item.customerId);
 
             return (
-              <article key={item.id} className="rounded-xl border border-blue-50 bg-[#f8fbff] p-3">
+              <article key={item.id} className="rounded-xl border border-line bg-field p-3">
                 <div className="flex min-w-0 items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="break-words font-bold text-[#123252]">{item.customerName}</p>
-                    <p className="mt-1 text-xs font-semibold text-cyan-700">{item.confidence}% confiança</p>
+                    <p className="break-words font-bold text-ink">{item.customerName}</p>
+                    <p className="mt-1 text-xs font-semibold text-brand">{item.confidence}% confiança</p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-cyan-50 px-2 py-1 text-xs font-semibold capitalize text-cyan-700">
+                  <span className="shrink-0 rounded-full bg-brand-tint px-2 py-1 text-xs font-semibold capitalize text-brand">
                     {item.status.replace("_", " ")}
                   </span>
                 </div>
                 <div className="mt-3 grid gap-2 text-sm">
-                  <div className="rounded-lg bg-white px-3 py-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Comprou</p>
-                    <p className="mt-1 break-words text-slate-700">{item.sourceProductName}</p>
+                  <div className="rounded-lg bg-surface px-3 py-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-faint">Comprou</p>
+                    <p className="mt-1 break-words text-ink-2">{item.sourceProductName}</p>
                   </div>
-                  <div className="rounded-lg bg-white px-3 py-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Sugerir</p>
-                    <p className="mt-1 break-words font-semibold text-[#0753a6]">{item.suggestedProductName}</p>
+                  <div className="rounded-lg bg-surface px-3 py-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-faint">Sugerir</p>
+                    <p className="mt-1 break-words font-semibold text-brand">{item.suggestedProductName}</p>
                   </div>
-                  <div className="rounded-lg bg-white px-3 py-2">
-                    <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Responsável</p>
-                    <p className="mt-1 break-words text-slate-700">{item.sellerName}</p>
+                  <div className="rounded-lg bg-surface px-3 py-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-faint">Responsável</p>
+                    <p className="mt-1 break-words text-ink-2">{item.sellerName}</p>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -8931,10 +8974,10 @@ function Opportunities({
                   )}
                   {canManage(item) && (
                     <>
-                      <button type="button" aria-label={`Editar oportunidade de ${item.customerName}`} onClick={() => setEditing(item)} className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-100 bg-white text-[#0753a6]">
+                      <button type="button" aria-label={`Editar oportunidade de ${item.customerName}`} onClick={() => setEditing(item)} className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface text-brand">
                         <Pencil size={15} />
                       </button>
-                      <button type="button" aria-label={`Excluir oportunidade de ${item.customerName}`} onClick={() => { if (window.confirm("Excluir esta oportunidade?")) void onDelete(item.id); }} className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-200 bg-white text-red-700">
+                      <button type="button" aria-label={`Excluir oportunidade de ${item.customerName}`} onClick={() => { if (window.confirm("Excluir esta oportunidade?")) void onDelete(item.id); }} className="flex h-10 w-10 items-center justify-center rounded-lg border border-lost-line bg-surface text-lost">
                         <Trash2 size={15} />
                       </button>
                     </>
@@ -8946,7 +8989,7 @@ function Opportunities({
         </div>
         <div className="hidden overflow-x-auto md:block">
           <table className="min-w-[980px] w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wide text-slate-400">
+            <thead className="text-xs uppercase tracking-wide text-faint">
               <tr>
                 <th className="px-3 py-2">Cliente</th>
                 <th className="px-3 py-2">Comprou</th>
@@ -8956,21 +8999,21 @@ function Opportunities({
                 <th className="px-3 py-2">Ação</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-blue-50">
+            <tbody className="divide-y divide-line">
               {visibleItems.map((item) => {
                 const customer = customers.find((entry) => entry.id === item.customerId);
 
                 return (
-                  <tr key={item.id} className="align-top hover:bg-cyan-50/60">
+                  <tr key={item.id} className="align-top hover:bg-brand-tint">
                     <td className="px-3 py-3">
-                      <p className="font-semibold text-[#123252]">{item.customerName}</p>
-                      <p className="mt-1 text-xs text-slate-500">{item.confidence}% confiança</p>
+                      <p className="font-semibold text-ink">{item.customerName}</p>
+                      <p className="mt-1 text-xs text-muted">{item.confidence}% confiança</p>
                     </td>
                     <td className="px-3 py-3">{item.sourceProductName}</td>
-                    <td className="px-3 py-3 font-semibold text-[#0753a6]">{item.suggestedProductName}</td>
+                    <td className="px-3 py-3 font-semibold text-brand">{item.suggestedProductName}</td>
                     <td className="px-3 py-3">{item.sellerName}</td>
                     <td className="px-3 py-3">
-                      <span className="rounded-full bg-cyan-50 px-3 py-1 text-xs font-semibold capitalize text-cyan-700">
+                      <span className="rounded-full bg-brand-tint px-3 py-1 text-xs font-semibold capitalize text-brand">
                         {item.status.replace("_", " ")}
                       </span>
                     </td>
@@ -8988,10 +9031,10 @@ function Opportunities({
                         )}
                         {canManage(item) && (
                           <>
-                            <button type="button" aria-label={`Editar oportunidade de ${item.customerName}`} onClick={() => setEditing(item)} className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-100 bg-white text-[#0753a6]">
+                            <button type="button" aria-label={`Editar oportunidade de ${item.customerName}`} onClick={() => setEditing(item)} className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface text-brand">
                               <Pencil size={15} />
                             </button>
-                            <button type="button" aria-label={`Excluir oportunidade de ${item.customerName}`} onClick={() => { if (window.confirm("Excluir esta oportunidade?")) void onDelete(item.id); }} className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-200 bg-white text-red-700">
+                            <button type="button" aria-label={`Excluir oportunidade de ${item.customerName}`} onClick={() => { if (window.confirm("Excluir esta oportunidade?")) void onDelete(item.id); }} className="flex h-10 w-10 items-center justify-center rounded-lg border border-lost-line bg-surface text-lost">
                               <Trash2 size={15} />
                             </button>
                           </>
@@ -9010,7 +9053,7 @@ function Opportunities({
             <button
               type="button"
               onClick={() => setVisibleLimit((current) => current + OPPORTUNITY_PAGE_SIZE)}
-              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-blue-100 bg-white px-4 text-sm font-bold text-[#0753a6] hover:border-cyan-400 hover:bg-cyan-50"
+              className="flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm font-bold text-brand hover:border-brand hover:bg-brand-tint"
             >
               <MoreHorizontal size={17} />
               Ver mais 20
@@ -9128,7 +9171,7 @@ function Agenda({
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <PageTitle eyebrow="Rotina comercial" title="Agenda comercial" description="Ligações, visitas, retornos e recompras previstas em visão semanal." />
-        <button type="button" onClick={() => setEditing("new")} className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#0753a6] px-4 text-sm font-semibold text-white hover:bg-[#063d7c]">
+        <button type="button" onClick={() => setEditing("new")} className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-action px-4 text-sm font-semibold text-white hover:bg-action-hover">
           <Plus size={17} />
           Novo compromisso
         </button>
@@ -9138,7 +9181,7 @@ function Agenda({
         icon={Clock3}
         action={`${followUps.length} pendente${followUps.length === 1 ? "" : "s"}`}
       >
-        <div className="mb-4 flex w-full rounded-lg border border-blue-100 bg-[#f8fbff] p-1 sm:w-auto sm:max-w-md">
+        <div className="mb-4 flex w-full rounded-lg border border-line bg-field p-1 sm:w-auto sm:max-w-md">
           {[
             ["today", "Hoje"],
             ["upcoming", "Próximos"],
@@ -9150,15 +9193,15 @@ function Agenda({
               onClick={() => setFollowUpFilter(value as "today" | "upcoming" | "overdue")}
               className={`h-10 flex-1 rounded-md px-3 text-sm font-bold transition ${
                 followUpFilter === value
-                  ? "bg-[#0753a6] text-white shadow-sm"
-                  : "text-slate-500 hover:bg-white"
+                  ? "bg-action text-white shadow-sm"
+                  : "text-muted hover:bg-surface"
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-        <div className="divide-y divide-blue-50 overflow-hidden rounded-lg border border-blue-100">
+        <div className="divide-y divide-line overflow-hidden rounded-lg border border-line">
           {visibleFollowUps.slice(0, 20).map((event) => {
             const customer = event.customerId ? customerById.get(event.customerId) : undefined;
             const seller = event.sellerId ? sellerById.get(event.sellerId) : undefined;
@@ -9166,23 +9209,23 @@ function Agenda({
             return (
               <div
                 key={event.id}
-                className="grid gap-3 bg-white px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center"
+                className="grid gap-3 bg-surface px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-bold text-[#123252]">
+                  <p className="truncate font-bold text-ink">
                     {customer?.name ?? event.title.replace(/^Retorno:\s*/u, "")}
                   </p>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-muted">
                     {seller?.name ?? "Vendedor não identificado"} · WhatsApp ou telefone
                   </p>
                 </div>
                 <div className="flex items-center gap-2 sm:justify-end">
                   <span className={`rounded-full px-3 py-1.5 text-xs font-bold ${
                     overdue
-                      ? "bg-red-100 text-red-700"
+                      ? "bg-lost-soft text-lost"
                       : event.date === crmReferenceDate
-                        ? "bg-amber-100 text-amber-800"
-                        : "bg-cyan-50 text-cyan-800"
+                        ? "bg-warn-soft text-warn"
+                        : "bg-brand-tint text-brand"
                   }`}>
                     {overdue
                       ? `Atrasado desde ${formatContactDate(event.date)}`
@@ -9195,7 +9238,7 @@ function Agenda({
             );
           })}
           {!visibleFollowUps.length && (
-            <div className="bg-[#f8fbff] px-4 py-8 text-center text-sm text-slate-500">
+            <div className="bg-field px-4 py-8 text-center text-sm text-muted">
               Nenhum retorno nesta faixa.
             </div>
           )}
@@ -9204,23 +9247,23 @@ function Agenda({
       <Panel title="Semana atual" icon={CalendarDays} action="Agenda operacional">
         <div className="grid gap-3 lg:grid-cols-5">
           {days.map(([day, date]) => (
-            <div key={date} className="min-h-[430px] rounded-lg border border-blue-100 bg-[#f3f8fd] p-3">
+            <div key={date} className="min-h-[430px] rounded-lg border border-line bg-field p-3">
               <div className="mb-3 flex items-center justify-between">
                 <p className="font-semibold">{day}</p>
-                <span className="text-xs text-slate-400">{formatContactDate(date).slice(0, 5)}</span>
+                <span className="text-xs text-faint">{formatContactDate(date).slice(0, 5)}</span>
               </div>
               <div className="space-y-3">
                 {items.filter((event) => event.date === date).map((event) => (
-                  <div key={event.id} className="rounded-lg border border-blue-100 bg-white p-3 shadow-sm transition hover:border-cyan-400 hover:shadow-md">
+                  <div key={event.id} className="rounded-lg border border-line bg-surface p-3 shadow-sm transition hover:border-brand hover:shadow-md">
                     <div className={`mb-3 h-1.5 w-10 rounded-full ${agendaEventColor(event.type)}`} />
-                    <p className="text-xs font-medium text-slate-500">{event.time} · {event.type}</p>
+                    <p className="text-xs font-medium text-muted">{event.time} · {event.type}</p>
                     <p className="mt-1 text-sm font-semibold">{event.title}</p>
                     {canManage(event) && (
                       <div className="mt-3 flex justify-end gap-2">
-                        <button type="button" aria-label={`Editar ${event.title}`} onClick={() => setEditing(event)} className="flex h-8 w-8 items-center justify-center rounded-md border border-blue-100 text-[#0753a6]">
+                        <button type="button" aria-label={`Editar ${event.title}`} onClick={() => setEditing(event)} className="flex h-8 w-8 items-center justify-center rounded-md border border-line text-brand">
                           <Pencil size={14} />
                         </button>
-                        <button type="button" aria-label={`Excluir ${event.title}`} onClick={() => { if (window.confirm("Excluir este compromisso?")) void onDelete(event.id); }} className="flex h-8 w-8 items-center justify-center rounded-md border border-red-200 text-red-700">
+                        <button type="button" aria-label={`Excluir ${event.title}`} onClick={() => { if (window.confirm("Excluir este compromisso?")) void onDelete(event.id); }} className="flex h-8 w-8 items-center justify-center rounded-md border border-lost-line text-lost">
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -9228,7 +9271,7 @@ function Agenda({
                   </div>
                 ))}
                 {!items.some((event) => event.date === date) && (
-                  <p className="rounded-lg border border-dashed border-blue-200 px-3 py-6 text-center text-xs text-slate-400">Sem tarefas</p>
+                  <p className="rounded-lg border border-dashed border-line-2 px-3 py-6 text-center text-xs text-faint">Sem tarefas</p>
                 )}
               </div>
             </div>
@@ -9462,17 +9505,17 @@ function CommercialAi({
         {insights.map((item) => {
           const Icon = item.icon;
           return (
-            <div key={item.label} className="rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
+            <div key={item.label} className="rounded-xl border border-line bg-surface p-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#e7f4ff] text-[#0753a6]">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-tint text-brand">
                   <Icon size={18} />
                 </span>
                 <span className={`rounded-full px-2 py-1 text-[11px] font-bold ${item.tone}`}>
                   {item.badge}
                 </span>
               </div>
-              <p className="mt-4 text-2xl font-black text-[#123252]">{item.value}</p>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{item.label}</p>
+              <p className="mt-4 text-2xl font-black text-ink">{item.value}</p>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-faint">{item.label}</p>
             </div>
           );
         })}
@@ -9480,7 +9523,7 @@ function CommercialAi({
       <Panel title="Chat comercial" icon={Bot} action="Dados locais + Obsidian">
         <div className="grid gap-5 lg:grid-cols-[0.75fr_1.25fr]">
           <div className="space-y-3">
-            <div className="rounded-xl border border-cyan-100 bg-cyan-50/70 p-4 text-sm leading-6 text-cyan-900">
+            <div className="rounded-xl border border-line bg-brand-tint p-4 text-sm leading-6 text-brand-strong">
               <div className="mb-2 flex items-center gap-2 font-bold">
                 <Sparkles size={16} />
                 Perguntas prontas
@@ -9492,13 +9535,13 @@ function CommercialAi({
                 key={prompt}
                 type="button"
                 onClick={() => ask(prompt)}
-                className="w-full rounded-lg border border-blue-100 bg-[#f8fbff] p-4 text-left text-sm font-medium text-slate-700 transition hover:border-cyan-400 hover:bg-white"
+                className="w-full rounded-lg border border-line bg-field p-4 text-left text-sm font-medium text-ink-2 transition hover:border-brand hover:bg-surface"
               >
                 {prompt}
               </button>
             ))}
           </div>
-          <div className="rounded-2xl border border-blue-100 bg-[#f3f8fd] p-4 shadow-inner">
+          <div className="rounded-2xl border border-line bg-field p-4 shadow-inner">
             <div className="max-h-[520px] min-h-[380px] space-y-4 overflow-y-auto pr-1">
               {messages.map((message) => (
                 <ChatBubble key={message.id} role={message.role} text={message.text} />
@@ -9507,7 +9550,7 @@ function CommercialAi({
                 <ChatBubble role="ai" text="Analisando..." />
               )}
             </div>
-            <div className="mt-5 flex h-12 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3">
+            <div className="mt-5 flex h-12 items-center gap-2 rounded-lg border border-line bg-surface px-3">
               <input
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
@@ -9521,12 +9564,12 @@ function CommercialAi({
                 type="button"
                 onClick={() => ask()}
                 disabled={isThinking}
-                className="flex h-8 w-8 items-center justify-center rounded-md bg-[#0753a6] text-white disabled:opacity-60"
+                className="flex h-8 w-8 items-center justify-center rounded-md bg-action text-white disabled:opacity-60"
               >
                 {isThinking ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <Send size={16} />}
               </button>
             </div>
-            <div className="mt-4 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+            <div className="mt-4 rounded-lg border border-warn-line bg-warn-soft px-3 py-2 text-xs leading-5 text-warn">
               No momento ela roda como IA comercial local, sem enviar dados para fora. Quando quisermos, plugamos OpenAI ou outro modelo usando esse mesmo contexto.
             </div>
           </div>
@@ -9669,25 +9712,25 @@ function Reports({
                 key={report.title}
                 type="button"
                 onClick={report.onClick}
-                className="rounded-xl border border-blue-100 bg-[#f8fbff] p-4 text-left transition hover:border-cyan-400 hover:bg-white hover:shadow-md"
+                className="rounded-xl border border-line bg-field p-4 text-left transition hover:border-brand hover:bg-surface hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0753a6] text-white">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-action text-white">
                     <Icon size={19} />
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-cyan-50 px-2 py-1 text-xs font-bold text-cyan-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-tint px-2 py-1 text-xs font-bold text-brand">
                     <Download size={13} />
                     PDF
                   </span>
                 </div>
-                <p className="mt-4 text-base font-black text-[#123252]">{report.title}</p>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{report.description}</p>
-                <p className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-400">{report.count} registro(s)</p>
+                <p className="mt-4 text-base font-black text-ink">{report.title}</p>
+                <p className="mt-2 text-sm leading-6 text-muted">{report.description}</p>
+                <p className="mt-4 text-xs font-bold uppercase tracking-wide text-faint">{report.count} registro(s)</p>
               </button>
             );
           })}
         </div>
-        <p className="mt-4 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+        <p className="mt-4 rounded-lg border border-warn-line bg-warn-soft px-3 py-2 text-xs leading-5 text-warn">
           Ao clicar, o sistema abre um relatório pronto para salvar como PDF pelo navegador. Quando a importação mensal entrar, esses PDFs já saem com a base nova.
         </p>
       </Panel>
@@ -9741,9 +9784,10 @@ function openPrintableReport(report: PrintableReport) {
           * { box-sizing: border-box; }
           body {
             margin: 0;
-            background: #f4f8fb;
-            color: #123252;
-            font-family: Arial, Helvetica, sans-serif;
+            background: #f1f5ef;
+            color: #0f1f17;
+            font-family: Figtree, Arial, Helvetica, sans-serif;
+            font-variant-numeric: tabular-nums;
           }
           .page {
             max-width: 1120px;
@@ -9752,10 +9796,10 @@ function openPrintableReport(report: PrintableReport) {
           }
           .cover {
             border-radius: 22px;
-            background: linear-gradient(135deg, #0753a6, #06356c 58%, #16c786);
+            background: linear-gradient(155deg, #00321a, #00512a 52%, #007a3b);
             color: white;
             padding: 28px;
-            box-shadow: 0 18px 50px rgba(6, 53, 108, 0.2);
+            box-shadow: 0 18px 50px rgba(0, 59, 32, 0.2);
           }
           .brand {
             font-size: 13px;
@@ -9781,7 +9825,7 @@ function openPrintableReport(report: PrintableReport) {
             margin: 22px 0;
           }
           .summary div {
-            border: 1px solid #dbeafe;
+            border: 1px solid #dde6da;
             border-radius: 14px;
             background: white;
             padding: 14px;
@@ -9794,18 +9838,18 @@ function openPrintableReport(report: PrintableReport) {
             overflow: hidden;
             border-radius: 16px;
             background: white;
-            box-shadow: 0 10px 30px rgba(18, 50, 82, 0.08);
+            box-shadow: 0 10px 30px rgba(0, 59, 32, 0.07);
           }
           th, td {
-            border-bottom: 1px solid #e8f1fb;
+            border-bottom: 1px solid #e6ede3;
             padding: 12px 10px;
             text-align: left;
             vertical-align: top;
             font-size: 12px;
           }
           th {
-            background: #e7f4ff;
-            color: #0753a6;
+            background: #edf6ef;
+            color: #00783d;
             font-size: 11px;
             letter-spacing: 0.08em;
             text-transform: uppercase;
@@ -9813,7 +9857,7 @@ function openPrintableReport(report: PrintableReport) {
           tr:last-child td { border-bottom: 0; }
           .footer {
             margin-top: 22px;
-            color: #64748b;
+            color: #4f6356;
             font-size: 11px;
           }
           @media print {
@@ -9893,7 +9937,7 @@ function MeasuredChart({
 
   return (
     <div ref={containerRef} className="h-full min-h-1 min-w-1">
-      {size ? children(size) : <div className="h-full animate-pulse rounded-lg bg-slate-50" aria-hidden="true" />}
+      {size ? children(size) : <div className="h-full animate-pulse rounded-lg bg-surface-2" aria-hidden="true" />}
     </div>
   );
 }
@@ -9903,13 +9947,14 @@ function getChartColors(theme: Theme) {
 
   // Cromo recessivo: grade e eixo nunca competem com os dados.
   return {
-    grid: dark ? "#2a2140" : "#ece7f5",
-    text: dark ? "#9b8fb5" : "#6f6788",
+    grid: dark ? "#1a3426" : "#e6ede3",
+    text: dark ? "#9db3a3" : "#4f6356",
     tooltip: {
-      backgroundColor: dark ? "#181227" : "#ffffff",
-      borderColor: dark ? "#3a2f55" : "#e4dcf3",
-      borderRadius: 10,
-      color: dark ? "#f5f0fe" : "#161122",
+      backgroundColor: dark ? "#0d1f15" : "#ffffff",
+      borderColor: dark ? "#2a5038" : "#dde6da",
+      borderRadius: 14,
+      boxShadow: "0 12px 28px rgba(0, 40, 20, 0.14)",
+      color: dark ? "#eef5ef" : "#0f1f17",
     },
   };
 }
@@ -9935,8 +9980,8 @@ function PaginationControls({
   const lastItem = Math.min(currentPage * pageSize, totalItems);
 
   return (
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-blue-100 pt-4">
-      <p className="text-sm text-slate-500">
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+      <p className="text-sm text-muted">
         Exibindo {firstItem} a {lastItem} de {totalItems} {itemLabel}
       </p>
       <div className="flex items-center gap-2">
@@ -9946,11 +9991,11 @@ function PaginationControls({
           onClick={() => onPageChange(currentPage - 1)}
           aria-label="Página anterior"
           title="Página anterior"
-          className="grid size-10 place-items-center rounded-lg border border-blue-100 bg-white text-slate-600 transition hover:border-cyan-300 hover:text-[#0753a6] disabled:cursor-not-allowed disabled:opacity-40"
+          className="grid size-10 place-items-center rounded-lg border border-line bg-surface text-ink-2 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft size={18} />
         </button>
-        <span className="min-w-28 text-center text-sm font-semibold text-slate-700" aria-live="polite">
+        <span className="min-w-28 text-center text-sm font-semibold text-ink-2" aria-live="polite">
           Página {currentPage} de {totalPages}
         </span>
         <button
@@ -9959,7 +10004,7 @@ function PaginationControls({
           onClick={() => onPageChange(currentPage + 1)}
           aria-label="Próxima página"
           title="Próxima página"
-          className="grid size-10 place-items-center rounded-lg border border-blue-100 bg-white text-slate-600 transition hover:border-cyan-300 hover:text-[#0753a6] disabled:cursor-not-allowed disabled:opacity-40"
+          className="grid size-10 place-items-center rounded-lg border border-line bg-surface text-ink-2 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronRight size={18} />
         </button>
@@ -9980,15 +10025,21 @@ function PageTitle({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col justify-between gap-3 rounded-xl border border-blue-100 bg-white/72 px-4 py-3 shadow-sm backdrop-blur sm:flex-row sm:items-center">
+    <div className="crm-rise flex flex-col justify-between gap-4 pt-1 sm:flex-row sm:items-end">
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-cyan-700">{eyebrow}</p>
-        <h1 className="mt-1 break-words text-2xl font-bold tracking-tight text-[#123252] sm:text-3xl">{title}</h1>
-        <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">{description}</p>
+        <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-brand">
+          <span className="size-1.5 rounded-full bg-sun ring-2 ring-brand/25" aria-hidden="true" />
+          {eyebrow}
+        </p>
+        <h1 className="mt-1.5 break-words text-[26px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[28px]">{title}</h1>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">{description}</p>
       </div>
       {action ?? (
-        <div className="flex w-fit max-w-full items-center gap-2 rounded-lg border border-blue-100 bg-[#f5faff] px-3 py-2 text-sm font-medium text-[#0753a6]">
-          <Activity size={16} className="text-cyan-600" />
+        <div className="flex h-9 w-fit max-w-full shrink-0 items-center gap-2 rounded-full bg-ok-soft px-3.5 text-[13px] font-bold text-ok">
+          <span className="relative flex size-2" aria-hidden="true">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-40 motion-reduce:hidden" />
+            <span className="relative inline-flex size-2 rounded-full bg-ok" />
+          </span>
           Dados sincronizados
         </div>
       )}
@@ -10008,20 +10059,18 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-xl border border-blue-100 bg-white p-4 shadow-[0_6px_18px_rgba(30,83,135,0.07)] sm:p-5">
-      <div className="mb-4 flex flex-col gap-3 border-b border-blue-50 pb-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="min-w-0 rounded-[18px] border border-line bg-surface p-4 shadow-card sm:p-5">
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#e7f4ff] text-[#0753a6]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand">
             <Icon size={18} />
           </div>
-          <h2 className="min-w-0 break-words font-bold tracking-tight text-[#18334d]">{title}</h2>
+          <h2 className="min-w-0 break-words text-[16.5px] font-extrabold tracking-[-0.01em] text-ink">{title}</h2>
         </div>
-        {action ? (
-          <span className="w-fit max-w-full rounded-md bg-cyan-50 px-2 py-1 text-xs font-semibold text-cyan-700">
+        {action && (
+          <span className="w-fit max-w-full rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-ink-2">
             {action}
           </span>
-        ) : (
-          <MoreHorizontal size={18} className="text-slate-400" />
         )}
       </div>
       {children}
@@ -10029,20 +10078,59 @@ function Panel({
   );
 }
 
+const countUpNumberPattern = /\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/;
+
+// Conta do zero ate o numero do texto ("R$ 1.284,50", "37%", "186") ao aparecer.
+// So o numero muda; prefixo e sufixo ficam. Com movimento reduzido mostra direto.
+function CountUpText({ value, durationMs = 900 }: { value: string; durationMs?: number }) {
+  const reduceMotion = useReducedMotion();
+  // Aba em segundo plano nao roda requestAnimationFrame: mostra o valor final
+  // em vez de deixar o numero parado em zero.
+  const [progress, setProgress] = useState(() =>
+    reduceMotion || (typeof document !== "undefined" && document.hidden) ? 1 : 0,
+  );
+  const match = value.match(countUpNumberPattern);
+
+  useEffect(() => {
+    if (reduceMotion || !match || document.hidden) return;
+    let frame = 0;
+    const startedAt = performance.now();
+    const tick = (now: number) => {
+      const elapsed = Math.min(1, (now - startedAt) / durationMs);
+      setProgress(1 - Math.pow(1 - elapsed, 4));
+      if (elapsed < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+    // Reinicia so quando o valor exibido muda de verdade.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, reduceMotion, durationMs]);
+
+  if (!match || progress >= 1) return <>{value}</>;
+  const raw = match[0];
+  const decimals = raw.includes(",") ? raw.split(",")[1].length : 0;
+  const target = Number(raw.replace(/\./g, "").replace(",", "."));
+  const current = new Intl.NumberFormat("pt-BR", {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(target * progress);
+  return <>{value.replace(raw, current)}</>;
+}
+
 function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{label}</p>
-      <p className="mt-1 text-sm font-semibold text-slate-800">{value}</p>
+      <p className="text-xs font-semibold text-faint">{label}</p>
+      <p className="mt-1 text-sm font-bold text-ink">{value}</p>
     </div>
   );
 }
 
 function MetricCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-blue-100 bg-white p-4 shadow-[0_6px_18px_rgba(30,83,135,0.07)]">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 break-words text-xl font-semibold tracking-tight sm:text-2xl">{value}</p>
+    <div className="rounded-[18px] border border-line bg-surface p-4 shadow-card">
+      <p className="text-[13px] font-semibold text-muted">{label}</p>
+      <p className="mt-2 break-words text-[24px] font-extrabold tracking-[-0.03em] text-ink sm:text-[26px]">{value}</p>
     </div>
   );
 }
@@ -10061,8 +10149,8 @@ function FilterSelect({
   children: React.ReactNode;
 }) {
   return (
-    <label className={`flex h-11 min-w-0 items-center gap-2 rounded-lg border border-blue-100 bg-white px-3 text-sm text-[#0753a6] focus-within:border-cyan-400 ${disabled ? "opacity-70" : ""}`}>
-      <Filter size={15} className="shrink-0" />
+    <label className={`flex h-11 min-w-0 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-semibold text-ink-2 transition-colors hover:border-line-2 focus-within:border-brand ${disabled ? "opacity-70" : ""}`}>
+      <Filter size={15} className="shrink-0 text-brand" />
       <span className="sr-only">{label}</span>
       <select
         value={value}
@@ -10085,12 +10173,17 @@ function StatusBadge({
   label: string;
 }) {
   const styles = {
-    ativo: "bg-emerald-50 text-emerald-700",
-    atencao: "bg-blue-50 text-blue-700",
-    risco: "bg-amber-50 text-amber-700",
-    perdido: "bg-red-50 text-red-700",
+    ativo: "bg-ok-soft text-ok",
+    atencao: "bg-warn-soft text-warn",
+    risco: "bg-risk-soft text-risk",
+    perdido: "bg-lost-soft text-lost",
   };
-  return <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${styles[status]}`}>{label}</span>;
+  return (
+    <span className={`inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-bold ${styles[status]}`}>
+      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+      {label}
+    </span>
+  );
 }
 
 function QualityBadge({
@@ -10103,13 +10196,13 @@ function QualityBadge({
   suffix?: string;
 }) {
   const styles = {
-    excelente: "bg-emerald-50 text-emerald-700",
-    bom: "bg-blue-50 text-blue-700",
-    regular: "bg-amber-50 text-amber-700",
-    ruim: "bg-red-50 text-red-700",
+    excelente: "bg-ok-soft text-ok",
+    bom: "bg-info-soft text-info",
+    regular: "bg-warn-soft text-warn",
+    ruim: "bg-lost-soft text-lost",
   };
   return (
-    <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${styles[status]}`}>
+    <span className={`inline-flex h-6 items-center whitespace-nowrap rounded-full px-2.5 text-xs font-bold capitalize ${styles[status]}`}>
       {status} · {score}{suffix ? ` ${suffix}` : "%"}
     </span>
   );
@@ -10129,7 +10222,7 @@ function AlertAction({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="h-10 rounded-lg border border-blue-100 bg-white px-3 text-xs font-semibold text-[#0753a6] hover:border-cyan-400 hover:bg-cyan-50 disabled:cursor-not-allowed disabled:opacity-50"
+      className="crm-press h-10 rounded-xl border border-line bg-surface px-3 text-xs font-bold text-brand hover:border-brand hover:bg-brand-tint disabled:cursor-not-allowed disabled:opacity-50"
     >
       {label}
     </button>
@@ -10138,9 +10231,9 @@ function AlertAction({
 
 function RecoverySummary({ value, label }: { value: string; label: string }) {
   return (
-    <div className="min-w-20 rounded-lg border border-white/20 bg-white/12 px-3 py-2">
-      <p className="text-lg font-bold">{value}</p>
-      <p className="text-[10px] leading-4 text-orange-50">{label}</p>
+    <div className="min-w-20 rounded-xl bg-white/12 px-3 py-2 ring-1 ring-white/15">
+      <p className="text-lg font-extrabold">{value}</p>
+      <p className="text-[10.5px] leading-4 text-white/75">{label}</p>
     </div>
   );
 }
@@ -10155,16 +10248,16 @@ function RecoveryMetric({
   tone: "orange" | "red" | "blue" | "amber";
 }) {
   const tones = {
-    orange: "border-orange-200 bg-orange-50 text-orange-700",
-    red: "border-red-200 bg-red-50 text-red-700",
-    blue: "border-blue-200 bg-blue-50 text-blue-700",
-    amber: "border-amber-200 bg-amber-50 text-amber-700",
+    orange: "bg-risk-soft text-risk",
+    red: "bg-lost-soft text-lost",
+    blue: "bg-info-soft text-info",
+    amber: "bg-warn-soft text-warn",
   };
 
   return (
-    <div className={`rounded-xl border p-4 shadow-sm ${tones[tone]}`}>
-      <p className="text-2xl font-bold">{value}</p>
-      <p className="mt-1 text-sm font-medium opacity-80">{label}</p>
+    <div className={`rounded-[18px] p-4 ${tones[tone]}`}>
+      <p className="text-[26px] font-extrabold tracking-[-0.03em]">{value}</p>
+      <p className="mt-1 text-sm font-semibold opacity-85">{label}</p>
     </div>
   );
 }
@@ -10172,10 +10265,10 @@ function RecoveryMetric({
 function Score({ value }: { value: number }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
-        <div className="h-full rounded-full bg-gradient-to-r from-[#0753a6] to-cyan-400" style={{ width: `${value}%` }} />
+      <div className="h-2 w-24 overflow-hidden rounded-full bg-surface-3">
+        <div className="h-full rounded-full bg-brand" style={{ width: `${value}%` }} />
       </div>
-      <span className="font-semibold text-slate-800">{value}</span>
+      <span className="font-bold text-ink">{value}</span>
     </div>
   );
 }
@@ -10193,18 +10286,19 @@ function ModalFrame({
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      transition={{ duration: 0.18 }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--scrim)] p-4"
     >
       <button type="button" aria-label="Fechar modal" className="absolute inset-0 cursor-default" onClick={onClose} />
       <motion.section
-        initial={{ opacity: 0, y: 18, scale: 0.96 }}
+        initial={{ opacity: 0, y: 16, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.24 }}
-        className="relative z-10 max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-blue-100 bg-white p-5 shadow-2xl"
+        transition={{ type: "spring", stiffness: 520, damping: 38 }}
+        className="relative z-10 max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-[24px] border border-line bg-surface p-5 shadow-pop sm:p-6"
       >
-        <div className="mb-5 flex items-center justify-between gap-4 border-b border-blue-50 pb-4">
-          <h2 className="text-xl font-bold text-[#18334d]">{title}</h2>
-          <button type="button" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-lg border border-blue-100 text-slate-500 hover:bg-slate-50">
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <h2 className="text-xl font-extrabold tracking-[-0.02em] text-ink">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="crm-press grid size-9 place-items-center rounded-xl border border-line text-muted hover:bg-surface-2 hover:text-ink">
             <X size={18} />
           </button>
         </div>
@@ -10227,13 +10321,13 @@ function FormInput({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="text-[13px] font-bold text-ink-2">{label}</span>
       <input
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         required
-        className="mt-2 h-11 w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 text-sm outline-none focus:border-cyan-400"
+        className="mt-1.5 h-11 w-full rounded-xl border border-line bg-field px-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:bg-surface"
       />
     </label>
   );
@@ -10254,12 +10348,12 @@ function FormSelect({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</span>
+      <span className="text-[13px] font-bold text-ink-2">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
-        className="mt-2 h-11 w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 text-sm outline-none focus:border-cyan-400 disabled:opacity-65"
+        className="mt-1.5 h-11 w-full rounded-xl border border-line bg-field px-3 text-sm text-ink outline-none transition-colors focus:border-brand focus:bg-surface disabled:opacity-65"
       >
         {children}
       </select>
@@ -10277,13 +10371,13 @@ function ModalActions({
   onClose: () => void;
 }) {
   return (
-    <div className="sticky bottom-0 -mx-1 rounded-xl bg-white/95 px-1 pt-3 backdrop-blur">
-      {error && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+    <div className="sticky bottom-0 -mx-1 bg-surface px-1 pt-3">
+      {error && <p className="mb-3 rounded-xl bg-lost-soft px-3 py-2 text-sm font-medium text-lost">{error}</p>}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onClose} className="h-11 rounded-lg border border-blue-100 px-4 text-sm font-semibold text-slate-600">
+        <button type="button" onClick={onClose} className="crm-press h-11 rounded-[14px] border border-line px-4 text-sm font-bold text-ink-2 hover:bg-surface-2">
           Cancelar
         </button>
-        <button type="submit" disabled={saving} className="h-11 rounded-lg bg-[#0753a6] px-4 text-sm font-semibold text-white disabled:opacity-60">
+        <button type="submit" disabled={saving} className="crm-press h-11 rounded-[14px] bg-action px-5 text-sm font-extrabold text-on-action hover:bg-action-hover disabled:opacity-60">
           {saving ? "Salvando..." : "Salvar"}
         </button>
       </div>
@@ -10322,7 +10416,7 @@ function ContactOutcomeModal({
   const [error, setError] = useState("");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-sm">
       <button
         type="button"
         aria-label="Fechar registro de contato"
@@ -10330,7 +10424,7 @@ function ContactOutcomeModal({
         onClick={onClose}
       />
       <form
-        className="relative z-10 w-full max-w-lg rounded-2xl border border-blue-100 bg-white p-5 shadow-2xl"
+        className="relative z-10 w-full max-w-lg rounded-2xl border border-line bg-surface p-5 shadow-2xl"
         onSubmit={async (event) => {
           event.preventDefault();
           setSaving(true);
@@ -10353,16 +10447,16 @@ function ContactOutcomeModal({
           }
         }}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-blue-50 pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-cyan-700">Pós-contato</p>
-            <h2 className="mt-1 text-xl font-bold text-[#18334d]">Registrar retorno</h2>
-            <p className="mt-1 text-sm text-slate-500">{customer.name}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Pós-contato</p>
+            <h2 className="mt-1 text-xl font-bold text-ink">Registrar retorno</h2>
+            <p className="mt-1 text-sm text-muted">{customer.name}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-blue-100 text-slate-500 hover:bg-slate-50"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-line text-muted hover:bg-surface-2"
           >
             <X size={18} />
           </button>
@@ -10371,11 +10465,11 @@ function ContactOutcomeModal({
         {header && <div className="mt-5">{header}</div>}
 
         <label className="mt-5 block">
-          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Resultado do contato</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-muted">Resultado do contato</span>
           <select
             value={outcome}
             onChange={(event) => setOutcome(event.target.value as ContactOutcome)}
-            className="mt-2 h-11 w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 text-sm outline-none focus:border-cyan-400"
+            className="mt-2 h-11 w-full rounded-lg border border-line bg-field px-3 text-sm outline-none focus:border-brand"
           >
             {Object.entries(contactOutcomeLabels).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
@@ -10384,22 +10478,22 @@ function ContactOutcomeModal({
         </label>
 
         <label className="mt-4 block">
-          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Observação</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-muted">Observação</span>
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="Ex.: cliente est? com estoque, pediu nova condição ou prefere contato pela manhã."
-            className="mt-2 min-h-24 w-full resize-none rounded-lg border border-blue-100 bg-[#f8fbff] px-3 py-3 text-sm outline-none focus:border-cyan-400"
+            className="mt-2 min-h-24 w-full resize-none rounded-lg border border-line bg-field px-3 py-3 text-sm outline-none focus:border-brand"
           />
         </label>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Canal</span>
+            <span className="text-xs font-bold uppercase tracking-wide text-muted">Canal</span>
             <select
               value={channel}
               onChange={(event) => setChannel(event.target.value as ContactChannel)}
-              className="mt-2 h-11 w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 text-sm outline-none focus:border-cyan-400"
+              className="mt-2 h-11 w-full rounded-lg border border-line bg-field px-3 text-sm outline-none focus:border-brand"
             >
               <option value="WhatsApp">WhatsApp</option>
               <option value="Telefone">Telefone</option>
@@ -10409,18 +10503,18 @@ function ContactOutcomeModal({
             </select>
           </label>
           <label className="block">
-            <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Responsável</span>
+            <span className="text-xs font-bold uppercase tracking-wide text-muted">Responsável</span>
             <input
               value={responsible}
               readOnly
               required
-              className="mt-2 h-11 w-full cursor-not-allowed rounded-lg border border-blue-100 bg-slate-100 px-3 text-sm text-slate-600 outline-none"
+              className="mt-2 h-11 w-full cursor-not-allowed rounded-lg border border-line bg-surface-3 px-3 text-sm text-ink-2 outline-none"
             />
           </label>
         </div>
 
         <div className="mt-4">
-          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Atalhos de retorno</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-muted">Atalhos de retorno</span>
           <div className="mt-2 grid grid-cols-5 gap-2">
             {[5, 7, 10, 15, 20].map((days) => {
               const date = addIsoDays(crmReferenceDate, days);
@@ -10431,8 +10525,8 @@ function ContactOutcomeModal({
                   onClick={() => setNextContact(date)}
                   className={`h-10 rounded-lg border text-xs font-bold transition ${
                     nextContact === date
-                      ? "border-[#0753a6] bg-[#0753a6] text-white"
-                      : "border-blue-100 bg-[#f8fbff] text-[#0753a6] hover:border-cyan-400 hover:bg-cyan-50"
+                      ? "border-brand bg-action text-white"
+                      : "border-line bg-field text-brand hover:border-brand hover:bg-brand-tint"
                   }`}
                 >
                   +{days} dias
@@ -10443,33 +10537,33 @@ function ContactOutcomeModal({
         </div>
 
         <label className="mt-4 block">
-          <span className="text-xs font-bold uppercase tracking-wide text-slate-500">Próximo contato</span>
+          <span className="text-xs font-bold uppercase tracking-wide text-muted">Próximo contato</span>
           <input
             type="date"
             value={nextContact}
             onChange={(event) => setNextContact(event.target.value)}
             required={outcome === "follow_up"}
             min={crmReferenceDate}
-            className="mt-2 h-11 w-full rounded-lg border border-blue-100 bg-[#f8fbff] px-3 text-sm outline-none focus:border-cyan-400"
+            className="mt-2 h-11 w-full rounded-lg border border-line bg-field px-3 text-sm outline-none focus:border-brand"
           />
-          <span className="mt-1 block text-xs text-slate-400">
+          <span className="mt-1 block text-xs text-faint">
             Obrigatório quando o cliente pedir contato em outro momento; opcional para tentativas sem resposta.
           </span>
         </label>
 
         <div className="mt-6 flex justify-end gap-2">
-          {error && <p className="mr-auto self-center text-sm text-red-700">{error}</p>}
+          {error && <p className="mr-auto self-center text-sm text-lost">{error}</p>}
           <button
             type="button"
             onClick={onClose}
-            className="h-11 rounded-lg border border-blue-100 px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+            className="h-11 rounded-lg border border-line px-4 text-sm font-semibold text-ink-2 hover:bg-surface-2"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="flex h-11 items-center gap-2 rounded-lg bg-[#0753a6] px-4 text-sm font-semibold text-white hover:bg-[#063d7c]"
+            className="flex h-11 items-center gap-2 rounded-lg bg-action px-4 text-sm font-semibold text-white hover:bg-action-hover"
           >
             <CheckCircle2 size={17} />
             {saving ? "Salvando..." : "Salvar retorno"}
@@ -10786,28 +10880,28 @@ function buildCommercialAiInsights(context: CommercialAiContext) {
       value: pendingAlerts.length,
       badge: pendingAlerts.length ? "agir hoje" : "em dia",
       icon: Bell,
-      tone: pendingAlerts.length ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700",
+      tone: pendingAlerts.length ? "bg-warn-soft text-warn" : "bg-ok-soft text-ok",
     },
     {
       label: "Clientes em risco",
       value: riskCustomers.length,
       badge: riskCustomers.length ? "recuperar" : "ok",
       icon: AlertTriangle,
-      tone: riskCustomers.length ? "bg-red-100 text-red-700" : "bg-emerald-100 text-emerald-700",
+      tone: riskCustomers.length ? "bg-lost-soft text-lost" : "bg-ok-soft text-ok",
     },
     {
       label: "Cadastros para revisar",
       value: weakRegistration.length,
       badge: "qualidade",
       icon: ShieldCheck,
-      tone: weakRegistration.length ? "bg-blue-100 text-blue-700" : "bg-emerald-100 text-emerald-700",
+      tone: weakRegistration.length ? "bg-brand-soft text-brand" : "bg-ok-soft text-ok",
     },
     {
       label: "Agenda de hoje",
       value: todayAgenda.length,
       badge: "rotina",
       icon: CalendarDays,
-      tone: todayAgenda.length ? "bg-cyan-100 text-cyan-700" : "bg-slate-100 text-slate-600",
+      tone: todayAgenda.length ? "bg-brand-soft text-brand" : "bg-surface-3 text-ink-2",
     },
   ];
 }
@@ -11108,7 +11202,7 @@ function WhatsAppButton({
           onClick={() => setEditingContact(true)}
           aria-label={`Atualizar WhatsApp de ${customer.name}`}
           title="Atualizar WhatsApp"
-          className={`inline-flex items-center justify-center gap-2 rounded-lg bg-amber-100 font-semibold text-amber-800 shadow-sm transition hover:bg-amber-200 ${
+          className={`inline-flex items-center justify-center gap-2 rounded-lg bg-warn-soft font-semibold text-warn shadow-sm transition hover:bg-warn-soft ${
             compact ? "h-10 w-10" : "h-11 px-4 text-sm"
           }`}
         >
@@ -11163,7 +11257,7 @@ function WhatsAppButton({
           onClick={() => campaign && downloadCampaignImage(campaign)}
           aria-label={`Baixar arte da campanha ${campaign?.name ?? ""}`}
           title="Baixar arte da campanha"
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-100 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100"
+          className="flex h-10 w-10 items-center justify-center rounded-lg border border-ok-line bg-ok-soft text-ok transition hover:bg-ok-soft"
         >
           <Download size={15} />
         </button>
@@ -11174,7 +11268,7 @@ function WhatsAppButton({
           onClick={() => setEditingContact(true)}
           aria-label={`Trocar WhatsApp de ${customer.name}`}
           title="Trocar WhatsApp"
-          className="flex h-10 w-10 items-center justify-center rounded-lg border border-blue-100 bg-white text-[#0753a6] transition hover:border-cyan-400 hover:bg-cyan-50"
+          className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-surface text-brand transition hover:border-brand hover:bg-brand-tint"
         >
           <Pencil size={15} />
         </button>
@@ -11401,10 +11495,10 @@ function CustomerContactModal({
           }
         }}
       >
-        <div className="rounded-lg border border-blue-100 bg-[#f8fbff] p-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-slate-400">Cliente</p>
-          <p className="mt-1 font-semibold text-[#123252]">{customer.name}</p>
-          <p className="mt-1 text-xs text-slate-500">Atualize quando estiver sem WhatsApp ou quando o numero estiver errado.</p>
+        <div className="rounded-lg border border-line bg-field p-3">
+          <p className="text-xs font-bold uppercase tracking-wide text-faint">Cliente</p>
+          <p className="mt-1 font-semibold text-ink">{customer.name}</p>
+          <p className="mt-1 text-xs text-muted">Atualize quando estiver sem WhatsApp ou quando o numero estiver errado.</p>
         </div>
         <FormInput label="WhatsApp com DDD" value={phone} onChange={setPhone} />
         <ModalActions saving={saving} error={error} onClose={onClose} />
@@ -11414,7 +11508,7 @@ function CustomerContactModal({
 }
 
 function Badge({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-100 bg-[#f1f8ff] px-3 py-1.5 text-xs font-semibold text-[#0753a6]">{children}</span>;
+  return <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-field px-3 py-1.5 text-xs font-semibold text-brand">{children}</span>;
 }
 
 function ChatBubble({ role, text }: { role: "user" | "ai"; text: string }) {
@@ -11422,8 +11516,8 @@ function ChatBubble({ role, text }: { role: "user" | "ai"; text: string }) {
     <div className={`flex ${role === "user" ? "justify-end" : "justify-start"}`}>
       <div className={`max-w-[82%] whitespace-pre-line rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm ${
         role === "user"
-          ? "rounded-br-sm bg-[#0753a6] text-white"
-          : "rounded-bl-sm border border-blue-100 bg-white text-slate-700"
+          ? "rounded-br-sm bg-action text-white"
+          : "rounded-bl-sm border border-line bg-surface text-ink-2"
       }`}>
         {text}
       </div>
@@ -11463,32 +11557,40 @@ function ChartEmptyState({
 }) {
   return (
     <div className="flex min-h-80 flex-col items-center justify-center gap-3 px-6 text-center">
-      <span className="flex size-11 items-center justify-center rounded-xl bg-[#f0eafb] text-[#7a35e8]">
+      <span className="flex size-11 items-center justify-center rounded-xl bg-brand-tint text-brand">
         <Icon size={21} aria-hidden="true" />
       </span>
-      <p className="text-sm font-semibold text-slate-700">{title}</p>
-      <p className="max-w-xs text-xs leading-5 text-slate-500">{detail}</p>
+      <p className="text-sm font-semibold text-ink-2">{title}</p>
+      <p className="max-w-xs text-xs leading-5 text-muted">{detail}</p>
     </div>
   );
 }
 
-function LogoMark({ compact = false }: { compact?: boolean }) {
+// compact: sobre superficie do tema (claro/escuro). Sem compact: sobre a faixa verde escura.
+function LogoMark({ compact = false, className = "" }: { compact?: boolean; className?: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-[#9a68f1]/45 bg-gradient-to-br from-[#2b1057] via-[#3f1780] to-[#541ea6] shadow-lg shadow-[#2b1057]/40">
-        <span className="absolute -right-5 -top-5 h-16 w-16 rounded-full bg-[#9a68f1]/30 blur-sm" />
+    <div className={`flex items-center gap-2.5 ${className}`}>
+      <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${compact ? "bg-brand-tint" : "bg-white/12"}`}>
+        <Image
+          src="/brand/hennder-symbol.png"
+          alt=""
+          width={512}
+          height={341}
+          unoptimized
+          className={`h-auto w-[28px] ${compact ? "crm-logo-on-light" : "hidden"}`}
+        />
         <Image
           src="/brand/hennder-symbol-light.png"
           alt=""
           width={512}
           height={341}
           unoptimized
-          className="relative z-10 h-auto w-[30px]"
+          className={`h-auto w-[28px] ${compact ? "crm-logo-on-dark" : ""}`}
         />
-      </div>
-      <div>
-        <p className={`font-semibold ${compact ? "text-slate-950" : "text-white"}`}>Hennder CRM</p>
-        <p className={`text-xs ${compact ? "text-slate-500" : "text-[#c4bad8]"}`}>Inteligência Comercial e Recompra</p>
+      </span>
+      <div className="min-w-0 leading-tight">
+        <p className={`text-[17px] font-extrabold tracking-[-0.02em] ${compact ? "text-ink" : "text-white"}`}>Hennder CRM</p>
+        <p className={`truncate text-[11.5px] font-semibold ${compact ? "text-muted" : "text-white/75"}`}>Shopping Rural · Recompra</p>
       </div>
     </div>
   );

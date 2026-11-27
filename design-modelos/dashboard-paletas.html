@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="pt-BR" data-paleta="roxo" data-tema="claro">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hennder CRM · Modelos de paleta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+/* =====================================================================
+   Modelo de design do Hennder CRM no estilo aprovado (desktop-10).
+   Tres paletas x claro/escuro, so por tokens. Nada aqui vai para o app:
+   e a foto para o dono escolher a cor antes de aplicar nas 75 telas.
+   ===================================================================== */
+
+/* ---------- A. Roxo Hennder (marca atual) ---------- */
+:root[data-paleta="roxo"] {
+  --bg: #f6f3fc; --surface: #ffffff; --surface-2: #f3eefc; --surface-3: #ebe3fb;
+  --ink: #161122; --ink-2: #4a4363; --muted: #6f6788; --line: #ebe5f6; --line-2: #ddd3f0;
+  --brand: #6827cd; --brand-strong: #541ea6; --brand-soft: #ece3fd; --brand-tint: #f5f0fe;
+  --action: #7a35e8; --action-hover: #6827cd; --action-ink: #ffffff;
+  --highlight: #ece3fd; --highlight-ink: #2b1057; --dot: #eb6834;
+  --bar-1: #7a35e8; --bar-2: #b795f6; --bar-today: #eb6834;
+  --donut: #7a35e8, #eb6834, #1baf7a, #eda100, #c4bad8;
+  --c1: #7a35e8; --c2: #eb6834; --c3: #1baf7a; --c4: #eda100; --c5: #c4bad8;
+  --shadow: 0 12px 28px rgba(43, 16, 87, .07);
+  --logo-bg: #7a35e8; --logo-ink: #ffffff;
+}
+:root[data-paleta="roxo"][data-tema="escuro"] {
+  --bg: #0f0a1a; --surface: #181227; --surface-2: #221a36; --surface-3: #2a2140;
+  --ink: #f5f0fe; --ink-2: #c4bad8; --muted: #9b8fb5; --line: rgba(154, 104, 241, .14); --line-2: rgba(154, 104, 241, .26);
+  --brand: #b795f6; --brand-strong: #d2bcfa; --brand-soft: rgba(122, 53, 232, .22); --brand-tint: rgba(122, 53, 232, .12);
+  --action: #7a35e8; --action-hover: #8a53ee; --action-ink: #ffffff;
+  --highlight: rgba(122, 53, 232, .26); --highlight-ink: #f5f0fe; --dot: #ff8a5c;
+  --bar-1: #8a53ee; --bar-2: #5b3a99; --bar-today: #ff8a5c;
+  --c1: #8a53ee; --c2: #d95926; --c3: #199e70; --c4: #c98500; --c5: #4a4363;
+  --shadow: 0 12px 28px rgba(0, 0, 0, .35);
+}
+
+/* ---------- B. Coral & Ameixa (escolhida no Hennder ERP) ---------- */
+:root[data-paleta="coral"] {
+  --bg: #fdf6f5; --surface: #ffffff; --surface-2: #f8eceb; --surface-3: #f4dfdd;
+  --ink: #1a0f2e; --ink-2: #4a3a55; --muted: #6b5873; --line: #f0dddb; --line-2: #e4c8c5;
+  --brand: #7a2e6f; --brand-strong: #3b1b4f; --brand-soft: #f4d7d4; --brand-tint: #fbefee;
+  --action: #ff6b6b; --action-hover: #ff5757; --action-ink: #1a0f2e;
+  --highlight: #f4d7d4; --highlight-ink: #3b1b4f; --dot: #ff6b6b;
+  --bar-1: #ff6b6b; --bar-2: #d6598f; --bar-today: #7a2e6f;
+  --c1: #ff6b6b; --c2: #3b1b4f; --c3: #d6598f; --c4: #7a2e6f; --c5: #f4d7d4;
+  --shadow: 0 12px 28px rgba(59, 27, 79, .08);
+  --logo-bg: #ff6b6b; --logo-ink: #1a0f2e;
+}
+:root[data-paleta="coral"][data-tema="escuro"] {
+  --bg: #120a1f; --surface: #1c1130; --surface-2: #2a1b42; --surface-3: #33224f;
+  --ink: #f7eef1; --ink-2: #d3c3d6; --muted: #a593ad; --line: rgba(229, 138, 176, .14); --line-2: rgba(229, 138, 176, .26);
+  --brand: #e58ab0; --brand-strong: #f4d7d4; --brand-soft: rgba(214, 89, 143, .22); --brand-tint: rgba(214, 89, 143, .12);
+  --action: #ff6b6b; --action-hover: #ff8585; --action-ink: #1a0f2e;
+  --highlight: rgba(214, 89, 143, .24); --highlight-ink: #f7eef1; --dot: #ff6b6b;
+  --bar-1: #ff6b6b; --bar-2: #a8457a; --bar-today: #f4d7d4;
+  --c1: #ff6b6b; --c2: #d6598f; --c3: #f4d7d4; --c4: #a8457a; --c5: #4a3a55;
+  --shadow: 0 12px 28px rgba(0, 0, 0, .38);
+}
+
+/* ---------- C. Verde Shopping Rural (cores da loja) ---------- */
+:root[data-paleta="verde"] {
+  --bg: #f1f5ef; --surface: #ffffff; --surface-2: #eaf1e7; --surface-3: #dfe9db;
+  --ink: #0f1f17; --ink-2: #33453a; --muted: #475a4e; --line: #dde6da; --line-2: #bccab8;
+  --brand: #00783d; --brand-strong: #003b20; --brand-soft: #e1f2e7; --brand-tint: #f0f7f1;
+  --action: #00783d; --action-hover: #005f31; --action-ink: #ffffff;
+  --highlight: #fff7bf; --highlight-ink: #003b20; --dot: #ffd400;
+  --bar-1: #008e45; --bar-2: #8cc9a3; --bar-today: #e9b424;
+  --c1: #008e45; --c2: #e9b424; --c3: #005f31; --c4: #8cc9a3; --c5: #bccab8;
+  --shadow: 0 12px 28px rgba(0, 59, 32, .08);
+  --logo-bg: #00783d; --logo-ink: #ffe500;
+}
+:root[data-paleta="verde"][data-tema="escuro"] {
+  --bg: #07130c; --surface: #0d1f15; --surface-2: #13291d; --surface-3: #1a3426;
+  --ink: #eef5ef; --ink-2: #c3d3c7; --muted: #8fa595; --line: rgba(0, 160, 76, .16); --line-2: rgba(0, 160, 76, .28);
+  --brand: #5fd18f; --brand-strong: #b9dfc3; --brand-soft: rgba(0, 160, 76, .2); --brand-tint: rgba(0, 160, 76, .1);
+  --action: #00a04c; --action-hover: #10b45c; --action-ink: #00210f;
+  --highlight: rgba(255, 229, 0, .14); --highlight-ink: #fff7bf; --dot: #ffe500;
+  --bar-1: #00a04c; --bar-2: #1f6b42; --bar-today: #f7c948;
+  --c1: #00a04c; --c2: #e9b424; --c3: #5fd18f; --c4: #1f6b42; --c5: #33453a;
+  --shadow: 0 12px 28px rgba(0, 0, 0, .4);
+}
+
+/* Status: significado fixo, sempre com rotulo. Ajustado por tema. */
+:root { --ok: #1d6a3e; --ok-bg: #e1f2e7; --warn: #7a4a12; --warn-bg: #fff1cc; --risk: #a33f18; --risk-bg: #fde5df; --lost: #9c2b1f; --lost-bg: #fbe5e1; --info: #1f5a96; --info-bg: #e3eefb; }
+:root[data-tema="escuro"] { --ok: #6ee7a8; --ok-bg: rgba(16, 185, 129, .16); --warn: #fbbf24; --warn-bg: rgba(245, 158, 11, .16); --risk: #fb9a6f; --risk-bg: rgba(236, 131, 90, .16); --lost: #fca5a5; --lost-bg: rgba(239, 68, 68, .16); --info: #93c5fd; --info-bg: rgba(59, 130, 246, .16); color-scheme: dark; }
+
+:root {
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --radius-card: 18px; --radius-ctl: 14px; --radius-chip: 999px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Figtree", system-ui, sans-serif; font-size: 13.5px; line-height: 1.35;
+  background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums;
+  transition: background-color .3s var(--ease), color .3s var(--ease);
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- Seletor de modelos (nao faz parte do CRM) ---------- */
+.seletor {
+  position: fixed; z-index: 50; left: 50%; bottom: 18px; transform: translateX(-50%);
+  display: flex; gap: 6px; align-items: center; padding: 6px; border-radius: 999px;
+  background: #15101f; color: #fff; box-shadow: 0 18px 40px rgba(0, 0, 0, .3); font-size: 13px;
+}
+.seletor span { padding: 0 8px 0 10px; opacity: .7; }
+.seletor button { padding: 8px 14px; border-radius: 999px; font-weight: 700; color: #e9e4f5; }
+.seletor button[aria-pressed="true"] { background: #fff; color: #15101f; }
+.seletor i { width: 1px; height: 22px; background: rgba(255, 255, 255, .2); margin: 0 4px; }
+
+/* ---------- Estrutura ---------- */
+.app { display: grid; grid-template-columns: 268px 1fr; gap: 20px; padding: 14px 20px 90px 14px; min-height: 100vh; }
+
+.menu {
+  position: sticky; top: 14px; height: calc(100vh - 28px); display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 12px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.marca { display: flex; align-items: center; gap: 10px; padding: 2px 8px; }
+.marca b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--logo-bg); color: var(--logo-ink); font-weight: 800; font-size: 18px; }
+.marca strong { font-size: 19px; font-weight: 800; letter-spacing: -.4px; }
+.marca small { display: block; color: var(--muted); font-size: 11.5px; font-weight: 600; margin-top: -2px; }
+.busca-menu { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); color: var(--muted); }
+.busca-menu kbd { margin-left: auto; font: 600 11px Figtree; padding: 2px 6px; border: 1px solid var(--line-2); border-radius: 6px; }
+.nova-acao { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 12px; background: var(--brand-strong); color: #fff; font-weight: 800; }
+:root[data-tema="escuro"] .nova-acao { background: var(--surface-3); }
+.nova-acao svg:last-child { margin-left: auto; }
+.grupos { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.grupo-titulo { display: flex; align-items: center; gap: 10px; padding: 10px 10px 6px; font-weight: 800; font-size: 13.5px; }
+.grupo-titulo svg { color: var(--brand); }
+.item { position: relative; display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px 0 38px; border-radius: 10px; color: var(--ink-2); font-weight: 500; transition: background-color .2s var(--ease), color .2s var(--ease); }
+.item:hover { background: var(--surface-2); color: var(--ink); }
+.item.ativo { background: var(--highlight); color: var(--highlight-ink); font-weight: 800; }
+.item.ativo::before { content: ""; position: absolute; left: 22px; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); }
+.item em { margin-left: auto; font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: var(--action); color: var(--action-ink); }
+.grupo-fechado { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; font-weight: 600; color: var(--ink-2); }
+.grupo-fechado svg:first-child { color: var(--muted); }
+.grupo-fechado svg:last-child { margin-left: auto; width: 14px; color: var(--muted); }
+.usuario { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; background: var(--surface-2); }
+.avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--action); color: var(--action-ink); font-weight: 800; }
+.usuario strong { display: block; font-size: 13.5px; }
+.usuario small { color: var(--muted); }
+.usuario svg { margin-left: auto; color: var(--muted); }
+
+/* ---------- Topo ---------- */
+.topo { display: flex; align-items: center; gap: 12px; height: 54px; }
+.busca { display: flex; align-items: center; gap: 10px; width: min(440px, 100%); height: 42px; padding: 0 14px; border-radius: var(--radius-ctl); background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
+.topo .espaco { flex: 1; }
+.icone-btn { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--radius-ctl); background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); transition: transform .2s var(--ease), border-color .2s; }
+.icone-btn:hover { border-color: var(--line-2); transform: translateY(-1px); }
+.icone-btn:active { transform: scale(.96); }
+.icone-btn b { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--action); color: var(--action-ink); font-size: 10.5px; display: grid; place-items: center; }
+.perfil { display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; height: 42px; border-radius: var(--radius-ctl); background: var(--surface); border: 1px solid var(--line); }
+.perfil .avatar { width: 34px; height: 34px; border-radius: 10px; }
+.perfil strong { display: block; font-size: 13px; }
+.perfil small { color: var(--muted); font-size: 11.5px; }
+
+/* ---------- Cabecalho da tela ---------- */
+.cabecalho { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 18px 0 16px; }
+.cabecalho h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.7px; }
+.cabecalho p { margin: 4px 0 0; color: var(--ink-2); }
+.acoes { display: flex; gap: 10px; }
+.segmento { display: flex; padding: 4px; gap: 2px; border-radius: 12px; background: var(--surface-2); }
+.segmento button { height: 34px; padding: 0 14px; border-radius: 9px; font-weight: 600; color: var(--ink-2); }
+.segmento button.ativo { background: var(--brand-strong); color: #fff; font-weight: 800; }
+:root[data-tema="escuro"] .segmento button.ativo { background: var(--surface-3); color: var(--ink); }
+.botao-acao { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: var(--radius-ctl); background: var(--action); color: var(--action-ink); font-weight: 800; font-size: 14.5px; transition: transform .2s var(--ease), background-color .2s; }
+.botao-acao:hover { background: var(--action-hover); transform: translateY(-1px); }
+.botao-acao:active { transform: scale(.97); }
+
+/* ---------- Cartoes ---------- */
+.cartao { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow); padding: 18px 20px; }
+.cartao h2 { margin: 0; font-size: 16.5px; font-weight: 800; letter-spacing: -.2px; }
+.cartao .sub { margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.kpi { display: flex; flex-direction: column; gap: 10px; min-height: 120px; transition: transform .25s var(--ease), box-shadow .25s var(--ease); }
+.kpi:hover { transform: translateY(-3px); }
+.kpi .rotulo { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-weight: 600; font-size: 13px; }
+.kpi .rotulo svg { color: var(--brand); width: 17px; height: 17px; }
+.kpi .valor { font-size: 29px; font-weight: 800; letter-spacing: -.8px; line-height: 1.05; }
+.kpi .valor small { font-size: 17px; font-weight: 700; margin-right: 3px; }
+.kpi .rodape { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; }
+.kpi.destaque { background: var(--highlight); border-color: transparent; color: var(--highlight-ink); }
+.kpi.destaque .rotulo, .kpi.destaque .rodape { color: var(--highlight-ink); }
+.kpi.destaque .rotulo svg { color: var(--highlight-ink); }
+.meta { display: flex; align-items: center; gap: 10px; }
+.meta .barra { flex: 1; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .7); overflow: hidden; }
+:root[data-tema="escuro"] .meta .barra { background: rgba(255, 255, 255, .12); }
+.meta .barra i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--action); transition: width 1.1s var(--ease) .3s; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 23px; padding: 0 10px; border-radius: var(--radius-chip); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.chip.branco { background: var(--surface); color: var(--ink); }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.risk { background: var(--risk-bg); color: var(--risk); }
+.chip.lost { background: var(--lost-bg); color: var(--lost); }
+.chip.info { background: var(--info-bg); color: var(--info); }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.branco::before { display: none; }
+
+.linha-2 { display: grid; grid-template-columns: 1fr 400px; gap: 16px; margin-top: 16px; }
+.grafico-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.legenda { display: flex; gap: 14px; color: var(--ink-2); font-size: 12.5px; align-items: center; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.grafico { position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 6px; margin-top: 16px; height: 220px; }
+.eixo { display: flex; flex-direction: column; justify-content: space-between; color: var(--muted); font-size: 11px; text-align: right; padding-bottom: 20px; }
+.barras { position: relative; display: flex; align-items: flex-end; gap: 6px; padding-bottom: 20px; background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% 25%; }
+.barra-col { position: relative; flex: 1; display: flex; justify-content: center; height: 100%; align-items: flex-end; }
+.barra-col i { display: block; width: 100%; max-width: 22px; border-radius: 6px 6px 3px 3px; background: var(--bar-1); transform-origin: bottom; transform: scaleY(0); transition: transform .9s var(--ease); }
+.barra-col.fim i { background: var(--bar-2); }
+.barra-col.hoje i { background: var(--bar-today); }
+.barra-col span { position: absolute; bottom: -19px; font-size: 11px; color: var(--muted); }
+.barra-col.hoje span { color: var(--ink); font-weight: 800; }
+.mostrar .barra-col i { transform: scaleY(1); }
+
+.fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.fila button { position: relative; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); transition: transform .2s var(--ease), background-color .2s; }
+.fila button:hover { transform: translateY(-2px); background: var(--surface-3); }
+.fila strong { display: block; font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
+.fila small { display: block; margin-top: 2px; color: var(--ink-2); font-weight: 600; font-size: 12.5px; line-height: 1.3; }
+.fila svg { position: absolute; top: 12px; right: 12px; width: 16px; height: 16px; color: var(--brand); }
+
+.linha-3 { display: grid; grid-template-columns: 1fr 400px; gap: 16px; margin-top: 16px; }
+.cartao-cab { display: flex; justify-content: space-between; align-items: center; }
+.link { display: inline-flex; align-items: center; gap: 4px; color: var(--brand); font-weight: 700; }
+.link svg { width: 15px; height: 15px; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th { text-align: left; font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px 0; border-bottom: 1px solid var(--line); }
+td { padding: 9px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr { transition: background-color .2s; }
+.cliente { display: flex; align-items: center; gap: 10px; }
+.cliente b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--brand-soft); color: var(--brand-strong); font-size: 12px; font-weight: 800; }
+:root[data-tema="escuro"] .cliente b { color: var(--brand); }
+.cliente strong { display: block; font-weight: 700; }
+.cliente small { color: var(--muted); font-size: 12px; }
+.num { text-align: right; font-weight: 800; }
+.num small { font-weight: 600; color: var(--muted); }
+.whats { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--ok-bg); color: var(--ok); transition: transform .2s var(--ease); }
+.whats:hover { transform: scale(1.08); }
+
+.rosca-area { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+.rosca { position: relative; width: 150px; height: 150px; flex: none; }
+.rosca svg { width: 150px; height: 150px; transform: rotate(-90deg); }
+.rosca circle { fill: none; stroke-width: 18; transition: stroke-dashoffset 1.2s var(--ease); }
+.rosca div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.rosca strong { font-size: 15px; font-weight: 800; letter-spacing: -.3px; }
+.rosca small { color: var(--muted); font-size: 12px; }
+.rosca-legenda { flex: 1; display: grid; gap: 9px; }
+.rosca-legenda div { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.rosca-legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.rosca-legenda b { margin-left: auto; color: var(--ink); }
+
+/* Entrada em cascata: so transform e opacidade. */
+.entra { opacity: 0; transform: translateY(12px); animation: entra .6s var(--ease) forwards; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes entra { to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .entra { opacity: 1; transform: none; }
+  .barra-col i { transform: scaleY(1); }
+}
+/* ?estatico=1: quadro final, para fotos (o painel oculto do navegador congela animacoes). */
+.estatico *, .estatico *::before, .estatico *::after { animation: none !important; transition: none !important; }
+.estatico .entra { opacity: 1; transform: none; }
+.estatico .barra-col i { transform: scaleY(1); }
+.botao-acao, .segmento button { white-space: nowrap; }
+@media (max-width: 1240px) { .linha-2, .linha-3 { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 860px) { .app { grid-template-columns: 1fr; padding: 12px 12px 90px; } .menu { display: none; } .kpis { grid-template-columns: 1fr; } .cabecalho { flex-direction: column; align-items: flex-start; } .busca { display: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-money" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.7 18-8-14a2 2 0 0 0-3.4 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 21l2.2-5.4A8.4 8.4 0 1 1 21 11.5z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="i-team" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 10.7l-5 3.6 1.9 5.9-4.9-3.6-4.9 3.6 1.9-5.9-5-3.6 6.1-1.9z"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+  <symbol id="i-whats" viewBox="0 0 24 24"><path d="M3 21l1.7-4.6A8.5 8.5 0 1 1 8 19.8z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a4 4 0 0 1-1.7-1.7l.8-1-1-2z"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="menu entra" style="--i:0">
+    <div class="marca"><b>H</b><div><strong>Hennder</strong><small>CRM · Shopping Rural</small></div></div>
+    <div class="busca-menu"><svg><use href="#i-search"/></svg>Buscar no menu<kbd>Ctrl K</kbd></div>
+    <button class="nova-acao"><svg><use href="#i-plus"/></svg>Nova ação<svg><use href="#i-down"/></svg></button>
+    <nav class="grupos">
+      <div class="grupo-titulo"><svg><use href="#i-grid"/></svg>Visão geral<svg style="margin-left:auto;width:14px;color:var(--muted)"><use href="#i-down"/></svg></div>
+      <a class="item ativo">Dashboard</a>
+      <a class="item">Resultados do CRM</a>
+      <div class="grupo-titulo"><svg><use href="#i-bag"/></svg>Comercial<svg style="margin-left:auto;width:14px;color:var(--muted)"><use href="#i-down"/></svg></div>
+      <a class="item">Clientes</a>
+      <a class="item">Conversas WhatsApp<em>5</em></a>
+      <a class="item">Clientes sem compra</a>
+      <a class="item">Alertas de recompra<em>27</em></a>
+      <a class="item">Oportunidades</a>
+      <a class="item">Agenda</a>
+      <a class="item">Vendas</a>
+      <div class="grupo-fechado"><svg><use href="#i-team"/></svg>Equipe<svg><use href="#i-right"/></svg></div>
+      <div class="grupo-fechado"><svg><use href="#i-spark"/></svg>Inteligência<svg><use href="#i-right"/></svg></div>
+      <div class="grupo-fechado"><svg><use href="#i-cog"/></svg>Sistema<svg><use href="#i-right"/></svg></div>
+    </nav>
+    <div class="usuario"><span class="avatar">DB</span><div><strong>Daniel Bahia</strong><small>Vendedor</small></div><svg><use href="#i-logout"/></svg></div>
+  </aside>
+
+  <main>
+    <div class="topo entra" style="--i:1">
+      <label class="busca"><svg><use href="#i-search"/></svg>Buscar cliente, venda ou produto…</label>
+      <span class="espaco"></span>
+      <button class="icone-btn" id="tema" title="Alternar tema"><svg><use href="#i-moon"/></svg></button>
+      <button class="icone-btn" title="Notificações"><svg><use href="#i-bell"/></svg><b>3</b></button>
+      <div class="perfil"><span class="avatar">DB</span><div><strong>Daniel Bahia</strong><small>Vendedor</small></div></div>
+    </div>
+
+    <div class="cabecalho entra" style="--i:2">
+      <div><h1>Boa tarde, Daniel</h1><p>Shopping Rural · terça-feira, 25 de novembro de 2026</p></div>
+      <div class="acoes">
+        <div class="segmento"><button>Hoje</button><button>Semana</button><button class="ativo">Mês</button></div>
+        <button class="botao-acao"><svg><use href="#i-plus"/></svg>Registrar contato</button>
+      </div>
+    </div>
+
+    <section class="kpis">
+      <article class="cartao kpi destaque entra" style="--i:3">
+        <div class="rotulo"><svg><use href="#i-money"/></svg>Receita recuperada no mês</div>
+        <div class="valor"><small>R$</small><span data-conta="38420.9" data-moeda>0</span></div>
+        <div class="meta"><span class="chip branco">64% da meta</span><span class="barra"><i style="--w:64%"></i></span></div>
+      </article>
+      <article class="cartao kpi entra" style="--i:4">
+        <div class="rotulo"><svg><use href="#i-users"/></svg>Clientes ativos</div>
+        <div class="valor"><span data-conta="1284">0</span></div>
+        <div class="rodape"><span class="chip ok">+32 no mês</span>compraram nos últimos 60 dias</div>
+      </article>
+      <article class="cartao kpi entra" style="--i:5">
+        <div class="rotulo"><svg><use href="#i-alert"/></svg>Clientes em risco</div>
+        <div class="valor"><span data-conta="186">0</span></div>
+        <div class="rodape"><span class="chip risk">41 acima de 90 dias</span>R$ 92 mil parados</div>
+      </article>
+      <article class="cartao kpi entra" style="--i:6">
+        <div class="rotulo"><svg><use href="#i-repeat"/></svg>Recompras para hoje</div>
+        <div class="valor"><span data-conta="27">0</span></div>
+        <div class="rodape"><span class="chip warn">9 atrasadas</span>18 no prazo</div>
+      </article>
+    </section>
+
+    <section class="linha-2">
+      <article class="cartao entra" style="--i:7">
+        <div class="grafico-topo">
+          <div><h2>Vendas recuperadas no mês</h2><div class="sub">R$ 38.420,90 de clientes que estavam sem comprar</div></div>
+          <div class="legenda"><span><i style="background:var(--bar-1)"></i>Dias úteis</span><span><i style="background:var(--bar-2)"></i>Fim de semana</span><span><i style="background:var(--bar-today)"></i>Hoje</span></div>
+        </div>
+        <div class="grafico">
+          <div class="eixo"><span>4 mil</span><span>3 mil</span><span>2 mil</span><span>1 mil</span><span>0</span></div>
+          <div class="barras" id="barras"></div>
+        </div>
+      </article>
+      <article class="cartao entra" style="--i:8">
+        <h2>Fila de vendas de hoje</h2>
+        <div class="sub">O que precisa de você agora</div>
+        <div class="fila">
+          <button><strong>12</strong><small>Retornos agendados</small><svg><use href="#i-cal"/></svg></button>
+          <button><strong>27</strong><small>Recompras no momento certo</small><svg><use href="#i-repeat"/></svg></button>
+          <button><strong>5</strong><small>Clientes esperando resposta no WhatsApp</small><svg><use href="#i-chat"/></svg></button>
+          <button><strong>41</strong><small>Sem comprar há mais de 90 dias</small><svg><use href="#i-alert"/></svg></button>
+          <button><strong>18</strong><small>Oportunidades abertas</small><svg><use href="#i-target"/></svg></button>
+          <button><strong>9</strong><small>Cadastros para corrigir</small><svg><use href="#i-shield"/></svg></button>
+        </div>
+      </article>
+    </section>
+
+    <section class="linha-3">
+      <article class="cartao entra" style="--i:9">
+        <div class="cartao-cab"><h2>Clientes para contatar agora</h2><a class="link">Ver todos<svg><use href="#i-right"/></svg></a></div>
+        <table>
+          <thead><tr><th>Cliente</th><th>Última compra</th><th>Situação</th><th class="num">Potencial</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><div class="cliente"><b>AV</b><div><strong>Agropecuária Vale Verde</strong><small>Ração bovina · ciclo de 45 dias</small></div></div></td><td>há 63 dias</td><td><span class="chip risk">Em risco</span></td><td class="num"><small>R$</small> 4.820,00</td><td class="num"><a class="whats" title="Chamar no WhatsApp"><svg><use href="#i-whats"/></svg></a></td></tr>
+            <tr><td><div class="cliente"><b>PA</b><div><strong>Pet Center Amigo Fiel</strong><small>Areia sanitária · ciclo de 30 dias</small></div></div></td><td>há 34 dias</td><td><span class="chip warn">Atenção</span></td><td class="num"><small>R$</small> 1.240,50</td><td class="num"><a class="whats" title="Chamar no WhatsApp"><svg><use href="#i-whats"/></svg></a></td></tr>
+            <tr><td><div class="cliente"><b>SB</b><div><strong>Sítio Boa Safra</strong><small>Sementes · ciclo de 60 dias</small></div></div></td><td>há 128 dias</td><td><span class="chip lost">Perdido</span></td><td class="num"><small>R$</small> 6.310,00</td><td class="num"><a class="whats" title="Chamar no WhatsApp"><svg><use href="#i-whats"/></svg></a></td></tr>
+            <tr><td><div class="cliente"><b>MF</b><div><strong>Maria de Fátima Souza</strong><small>Vermífugo · recompra prevista hoje</small></div></div></td><td>há 29 dias</td><td><span class="chip info">Recompra hoje</span></td><td class="num"><small>R$</small> 286,90</td><td class="num"><a class="whats" title="Chamar no WhatsApp"><svg><use href="#i-whats"/></svg></a></td></tr>
+            <tr><td><div class="cliente"><b>HR</b><div><strong>Haras Recanto</strong><small>Suplemento equino · cliente fiel</small></div></div></td><td>há 12 dias</td><td><span class="chip ok">Ativo</span></td><td class="num"><small>R$</small> 2.150,00</td><td class="num"><a class="whats" title="Chamar no WhatsApp"><svg><use href="#i-whats"/></svg></a></td></tr>
+          </tbody>
+        </table>
+      </article>
+      <article class="cartao entra" style="--i:10">
+        <h2>O que mais recompra</h2>
+        <div class="sub">Categorias no mês</div>
+        <div class="rosca-area">
+          <div class="rosca"><svg viewBox="0 0 150 150" id="rosca"></svg><div><strong>R$ 38,4 mil</strong><small>recuperados</small></div></div>
+          <div class="rosca-legenda" id="rosca-legenda"></div>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+
+<div class="seletor" role="group" aria-label="Escolher modelo">
+  <span>Paleta</span>
+  <button data-paleta="roxo" aria-pressed="true">A · Roxo Hennder</button>
+  <button data-paleta="coral" aria-pressed="false">B · Coral &amp; Ameixa</button>
+  <button data-paleta="verde" aria-pressed="false">C · Verde Shopping Rural</button>
+  <i></i>
+  <button data-tema="claro" aria-pressed="true">Claro</button>
+  <button data-tema="escuro" aria-pressed="false">Escuro</button>
+</div>
+
+<script>
+const raiz = document.documentElement;
+const estatico = new URLSearchParams(location.search).has("estatico");
+if (estatico) raiz.classList.add("estatico");
+const reduzir = estatico || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Vendas recuperadas por dia (1..25 de novembro). Fins de semana: sabado e domingo.
+const dias = [1.2, .9, 2.1, 2.6, 1.8, 3.1, 2.4, .7, .6, 2.9, 3.4, 2.2, 1.9, 3.6, .8, .5, 2.7, 3.1, 2.5, 3.8, 2.9, .9, .4, 2.6, 1.6];
+const barras = document.getElementById("barras");
+dias.forEach((valor, indice) => {
+  const dia = indice + 1;
+  const semana = new Date(2026, 10, dia).getDay();
+  const coluna = document.createElement("div");
+  coluna.className = "barra-col" + (semana === 0 || semana === 6 ? " fim" : "") + (dia === 25 ? " hoje" : "");
+  coluna.innerHTML = `<i style="height:${(valor / 4) * 100}%;transition-delay:${400 + indice * 25}ms"></i><span>${dia}</span>`;
+  barras.appendChild(coluna);
+});
+
+const categorias = [["Ração", 38], ["Medicamentos veterinários", 24], ["Sementes e adubos", 17], ["Pet acessórios", 13], ["Outros", 8]];
+const rosca = document.getElementById("rosca");
+const legenda = document.getElementById("rosca-legenda");
+const circunferencia = 2 * Math.PI * 56;
+let acumulado = 0;
+categorias.forEach(([nome, pct], indice) => {
+  const cor = `var(--c${indice + 1})`;
+  const trecho = (pct / 100) * circunferencia;
+  rosca.insertAdjacentHTML("beforeend",
+    `<circle cx="75" cy="75" r="56" stroke="${cor}" stroke-dasharray="${trecho - 3} ${circunferencia}" stroke-dashoffset="${-acumulado}" />`);
+  acumulado += trecho;
+  legenda.insertAdjacentHTML("beforeend", `<div><i style="background:${cor}"></i>${nome}<b>${pct}%</b></div>`);
+});
+
+// Contadores: correm uma vez ao abrir, como no Contador/CountUp das outras sessoes.
+const moeda = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const inteiro = new Intl.NumberFormat("pt-BR");
+document.querySelectorAll("[data-conta]").forEach((alvo) => {
+  const final = Number(alvo.dataset.conta);
+  const formatar = (v) => (alvo.hasAttribute("data-moeda") ? moeda.format(v) : inteiro.format(Math.round(v)));
+  if (reduzir) { alvo.textContent = formatar(final); return; }
+  const inicio = performance.now() + 250;
+  const duracao = 900;
+  const passo = (agora) => {
+    const t = Math.min(1, Math.max(0, (agora - inicio) / duracao));
+    const curva = 1 - Math.pow(1 - t, 4);
+    alvo.textContent = formatar(final * curva);
+    if (t < 1) requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+});
+
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  document.querySelector(".grafico").classList.add("mostrar");
+  document.querySelectorAll(".meta .barra i").forEach((i) => (i.style.width = i.style.getPropertyValue("--w")));
+}));
+
+function aplicar(tipo, valor) {
+  raiz.dataset[tipo] = valor;
+  document.querySelectorAll(`.seletor [data-${tipo}]`).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset[tipo] === valor)));
+}
+document.querySelectorAll(".seletor [data-paleta]").forEach((b) => b.addEventListener("click", () => aplicar("paleta", b.dataset.paleta)));
+document.querySelectorAll(".seletor [data-tema]").forEach((b) => b.addEventListener("click", () => aplicar("tema", b.dataset.tema)));
+document.getElementById("tema").addEventListener("click", () => aplicar("tema", raiz.dataset.tema === "escuro" ? "claro" : "escuro"));
+const parametros = new URLSearchParams(location.search);
+if (parametros.get("paleta")) aplicar("paleta", parametros.get("paleta"));
+if (parametros.get("tema")) aplicar("tema", parametros.get("tema"));
+</script>
+</body>
+</html>

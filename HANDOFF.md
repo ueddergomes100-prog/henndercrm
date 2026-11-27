@@ -152,6 +152,15 @@ Os registros sao persistidos pelo endpoint `/api/crm/workspace` e sobrevivem ao 
 - Indicadores e grafico de barras.
 - Dados derivados do snapshot demonstrativo e das regras comerciais.
 
+### Conversas WhatsApp (Etapa 1, 02/11/2026)
+
+- Modulo `Comercial > Conversas WhatsApp`, somente leitura.
+- Espelha as conversas do app WhatsApp Business dos celulares da loja via coexistencia da Cloud API: mensagens dos clientes e ecos do que o vendedor envia pelo app.
+- Webhook em `/api/crm/whatsapp/webhook`, validado por `WHATSAPP_APP_SECRET`; caixa de entrada em `/api/crm/whatsapp/conversas`.
+- Vendedor ve apenas os numeros vinculados a ele; administrador vincula numero a vendedor.
+- Testavel sem a Meta com `npm run whatsapp:simular`.
+- Pendente: aplicar a migration `202611020001_crm_whatsapp_conversas.sql`, configurar o app na Meta e conectar os numeros. Guia em `docs/WHATSAPP_COEXISTENCIA.md`.
+
 ## 4. Integracao atual de WhatsApp
 
 Os botoes usam links `https://wa.me/` com:
@@ -261,6 +270,12 @@ Implementar em etapas:
 1. Automacao simples com templates e respostas controladas.
 2. Interpretacao de respostas e atualizacao automatica do CRM.
 3. Agente comercial contextual com transferencia para humano.
+
+## 8b. Decisoes recentes (novembro/2026)
+
+- 25/11: identidade visual "Verde Shopping Rural" no estilo desktop-10 aprovado no Hennder ERP (Figtree, menu em cartao flutuante, tokens em `src/app/globals.css`, paleta de graficos validada em `brand-source/paleta-dados.md`, Lotties gerados por `scripts/gerar-lotties.mjs`).
+- 25/11: vendedor unico (Daniel Bahia) via `UNIPLUS_SYNC_SINGLE_SELLER_ID` no Hennder Sync + script `supabase/scripts/2026-11-25_vendedor_unico_daniel_bahia.sql` (atualizar o sync ANTES de rodar o script).
+- 27/11: plano de sair do Supabase e da Hostinger e rodar tudo local: `docs/PLANO_MIGRACAO_LOCAL.md`.
 
 ## 9. Proxima ordem recomendada de trabalho
 
