@@ -4,6 +4,7 @@ import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import process from "node:process";
 import pg from "pg";
+import { assignSaleSeller } from "./seller-assignment.mjs";
 import { transformRows } from "./uniplus-row-transformer.mjs";
 
 const DEFAULT_SQL_PATH = "docs/sql/uniplus_exportacao_crm_corrigida.sql";
@@ -76,11 +77,13 @@ async function main() {
       referenceDate: options.referenceDate ?? new Date().toISOString().slice(0, 10),
       sourceName: "postgres-uniplus",
     });
-    const allowedSellerIds = await resolvePlatformSellerFilter();
+    const singleSellerId = positiveInteger(process.env.UNIPLUS_SYNC_SINGLE_SELLER_ID);
+    const allowedSellerIds = await resolvePlatformSellerFilter(singleSellerId);
     const sellerReassignments = parseIdMap(process.env.UNIPLUS_SYNC_SELLER_REASSIGNMENTS);
     const selected = selectValidRecords(transformed, {
       allowedSellerIds,
       sellerReassignments,
+      singleSellerId,
     });
     target = dryRun ? new DryRunTarget() : new SupabaseTarget();
     syncId = await target.beginSync(SYNC_ORIGIN);
@@ -122,11 +125,13 @@ async function main() {
             active: true,
             sellerCount: allowedSellerIds.size,
             reassignedSellerCount: sellerReassignments.size,
+            singleSellerId: singleSellerId ?? null,
           }
         : {
             active: false,
             sellerCount: null,
             reassignedSellerCount: sellerReassignments.size,
+            singleSellerId: singleSellerId ?? null,
           },
       reconciliation,
       digest: digestRows(result.rows),
@@ -331,10 +336,12 @@ function normalizeValue(value) {
   return value;
 }
 
-async function resolvePlatformSellerFilter() {
+async function resolvePlatformSellerFilter(singleSellerId) {
   if (!parseBoolean(process.env.UNIPLUS_SYNC_ONLY_PLATFORM_SELLERS, DEFAULT_ONLY_PLATFORM_SELLERS)) {
     return undefined;
   }
+  // Toda venda recebe o vendedor unico, entao ele e o unico permitido.
+  if (singleSellerId) return new Set([singleSellerId]);
 
   const target = new SupabaseTarget();
   const allowedSellerIds = await target.getActivePlatformSellerUniplusIds();
@@ -365,7 +372,10 @@ function selectValidRecords(data, options = {}) {
   const excludedSales = [];
   const sales = [];
   for (const sourceSale of data.sales) {
-    const sale = reassignSaleSeller(sourceSale, sellerReassignments);
+    const sale = assignSaleSeller(sourceSale, {
+      singleSellerId: options.singleSellerId,
+      sellerReassignments,
+    });
     const reason = getIgnoredReason(
       sale,
       itemsBySale.get(sale.id) ?? [],
@@ -949,18 +959,6 @@ function mapIgnoredSaleForStorage(sale) {
     uniplus_venda_id: sale.saleId,
     motivo: reason,
     dados: reason === sale.reason ? sale.data : withStoredIgnoredReason(sale.data, sale.reason),
-  };
-}
-
-function reassignSaleSeller(sale, sellerReassignments) {
-  const targetSellerId = sale.sellerId
-    ? sellerReassignments.get(Number(sale.sellerId))
-    : undefined;
-  if (!targetSellerId || targetSellerId === sale.sellerId) return sale;
-  return {
-    ...sale,
-    originalSellerId: sale.sellerId,
-    sellerId: targetSellerId,
   };
 }
 
