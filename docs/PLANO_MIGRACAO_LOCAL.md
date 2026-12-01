@@ -38,7 +38,23 @@ Observações:
 **Recomendação: opção A** (Next.js + PostgreSQL no PC da loja + Cloudflare Tunnel),
 com backup automático diário do banco para fora do PC (OneDrive ou HD externo).
 
-## Passos (quando formos fazer)
+**Decidido em 01/12/2026: opção A.** A execução será feita pelo Codex no PC da loja,
+etapa por etapa, com os prompts de `docs/codex/PROMPTS_MIGRACAO_LOCAL.md`.
+
+### Quem faz o quê
+
+| Etapa | Codex | Dono |
+|---|---|---|
+| 1. Diagnóstico do PC | lê e relata | — |
+| 2. Código (banco local, login, sync) | implementa e testa numa branch | aprova o merge |
+| 3. Banco local + cópia dos dados | cria, copia, confere contagens | instala o PostgreSQL 18 se faltar; define senhas |
+| 4. Sync no banco local + vendedor único | executa | autoriza parar/religar as tarefas |
+| 5. CRM rodando na loja | build, inicialização automática | autoriza firewall; fixa o IP no roteador |
+| 6. Backup diário | configura e testa restauração | autoriza a tarefa das 01:00 |
+| 7. Acesso externo (opcional) | instala o túnel | conta Cloudflare; DNS do domínio |
+| 8. Desligar Hostinger e Supabase | orienta | cancela (mantendo o domínio) |
+
+## Passos (detalhe técnico)
 
 1. Trocar a camada de banco do app: `SupabaseRestClient` por cliente `pg`
    (as consultas usam um subconjunto pequeno do PostgREST; as telas não mudam).
