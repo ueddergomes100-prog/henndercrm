@@ -200,7 +200,10 @@ Etapa 5: o CRM rodando na loja.
    "ao iniciar o computador", executar mesmo sem usuário logado, reiniciar se falhar).
 5. Testar de um celular no Wi-Fi da loja: http://<IP-do-PC>:3000, login do Daniel, Dashboard,
    Clientes, Configurações. Avise que o IP do PC deve ser fixo (reserva DHCP no roteador — o dono faz).
-6. Notificações push e webhook do WhatsApp precisam de HTTPS público: ficam para a Etapa 7.
+6. Decisão do dono (01/12/2026): por enquanto o CRM é usado SÓ dentro da loja, por
+   http://<IP-do-PC>:3000. Sem HTTPS ficam indisponíveis: notificação push no celular, instalar
+   como app (PWA) e o webhook das Conversas WhatsApp. Isso é esperado; não tente contornar e não
+   faça a Etapa 7. Garanta só que essas telas não quebram (mostram aviso/estado vazio).
 7. Relate e PARE.
 ```
 
@@ -221,6 +224,9 @@ LOCAL (henndercrm). Pasta padrão no OneDrive (assim a cópia sai do PC).
 ---
 
 ## Prompt 7 (opcional) — Acesso de fora da loja com HTTPS (Cloudflare Tunnel)
+
+> **Não usar por enquanto.** Em 01/12/2026 o dono decidiu usar o CRM só dentro da loja.
+> Este prompt fica guardado para quando ele quiser acesso externo, push ou WhatsApp.
 
 ```text
 Etapa 7: acesso externo. Só faça se o dono quiser acessar o CRM fora da loja (celular no 4G),

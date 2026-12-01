@@ -41,6 +41,10 @@ com backup automático diário do banco para fora do PC (OneDrive ou HD externo)
 **Decidido em 01/12/2026: opção A.** A execução será feita pelo Codex no PC da loja,
 etapa por etapa, com os prompts de `docs/codex/PROMPTS_MIGRACAO_LOCAL.md`.
 
+**Acesso só dentro da loja por enquanto (01/12/2026):** CRM em `http://<IP-do-PC>:3000`,
+sem o Cloudflare Tunnel (etapa 7 fica para depois). Consequência aceita: sem HTTPS não há
+notificação push no celular, instalação como app (PWA) nem webhook das Conversas WhatsApp.
+
 ### Quem faz o quê
 
 | Etapa | Codex | Dono |
