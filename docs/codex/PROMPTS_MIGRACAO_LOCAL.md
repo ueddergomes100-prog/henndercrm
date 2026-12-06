@@ -23,6 +23,21 @@ Situação atual:
   `npm run db:migrar`, `npm run db:criar-admin`, hash de senha em src/lib/password-hash.mjs,
   backup em `npm run backup:banco`.
 
+Decisões do dono (valem para todas as etapas):
+- Acesso só dentro da loja, por http://<IP-do-PC>:3000. Não fazer a Etapa 7 (acesso externo).
+- NÃO existe mais "vendedor único". Não definir UNIPLUS_SYNC_SINGLE_SELLER_ID e NÃO rodar
+  supabase/scripts/2026-11-25_vendedor_unico_daniel_bahia.sql (ele passaria todas as vendas para
+  o Daniel e desativaria os outros logins). As vendas continuam com o vendedor real do Uniplus.
+- Regra de carteira por dias sem compra (implementar na Etapa 2, seção E):
+  * cliente com MENOS de 90 dias sem compra: continua na carteira do próprio vendedor, que vê só
+    os seus (como hoje: faixas de 30 e 60 dias incluídas);
+  * cliente com 90 dias OU MAIS sem compra, de QUALQUER vendedor: passa para a carteira do
+    Daniel Bahia (responsável pela recuperação) e sai da carteira do vendedor original;
+  * o Daniel continua vendo também a própria carteira abaixo de 90 dias;
+  * quando o cliente volta a comprar, os dias zeram e ele volta sozinho para a carteira normal;
+  * administrador e supervisor continuam vendo tudo.
+- Todos os vendedores ativos continuam com login.
+
 Regras obrigatórias:
 1. Responda e escreva commits em português do Brasil.
 2. NUNCA imprima, grave em arquivo versionado ou faça commit de senha, chave, token ou URL de
@@ -130,6 +145,27 @@ D) Validação
   supabase/seed.sql e teste com DATABASE_URL apontando para ele:
   login com usuário criado por db:criar-admin, Dashboard, Clientes, Alertas, Agenda, Configurações
   (salvar a mensagem do WhatsApp e recarregar), cadastrar usuário, e o sync em dry-run e apply.
+
+E) Regra de carteira: 90 dias ou mais sem compra vai para o Daniel (ver "Decisões do dono")
+- Configuração no .env.local: CRM_RECUPERACAO_DIAS=90 e CRM_RECUPERACAO_VENDEDOR_ID=<id em
+  crm_vendedores do Daniel Bahia>. Sem a variável do vendedor, o comportamento é o de hoje.
+- Hoje quem-vê-o-quê é decidido em DOIS lugares, e os dois precisam da regra (senão a tela
+  esconde o que o servidor mandou):
+  * servidor: src/app/api/crm/snapshot/route.ts (scopeSnapshotForUser / getSellerCustomerIds);
+  * tela: buildScopedCrmData em src/app/client-page.tsx (a tela refiltra o snapshot).
+  Coloque a regra numa função única e pura (ex.: src/services/crm-carteira-service.ts) usada
+  pelos dois; o servidor manda para a tela os dois valores de configuração junto do snapshot.
+- Vendedor comum: os clientes dele com 90+ dias SAEM da carteira dele (e somem também alertas,
+  oportunidades e agenda desses clientes). Daniel: recebe TODOS os clientes com 90+ dias, com
+  histórico de compras, alertas, oportunidades, agenda e contatos registrados desses clientes,
+  além da própria carteira abaixo de 90.
+- Confira também e aplique a mesma regra onde houver escopo por vendedor: src/app/api/crm/workspace
+  (contatos, agenda, oportunidades), as notificações (src/services/crm-notification-service.ts:
+  aviso de cliente 90+ vai para o Daniel) e filterNotificationContactRecordsForUser no client-page.
+  Conversas WhatsApp seguem o dono do número (não mudar).
+- Relatórios e resultados por vendedor continuam pela venda real (quem vendeu), não pela carteira.
+- Testes em scripts/*.test.mjs: cliente com 89 dias fica com o vendedor; com 90 vai para o Daniel;
+  o Daniel vê os dele abaixo de 90 e todos os 90+; administrador vê tudo; sem configuração nada muda.
 - npm test, npm run lint, npm run build passando.
 - Commits por assunto na branch, push da branch. Relate e PARE.
 ```
@@ -157,7 +193,8 @@ Etapa 3: banco local com os dados reais. Antes de começar, confirme com o dono.
 6. Conferir: contar as linhas de TODAS as tabelas crm_* no Supabase e no local e mostrar uma tabela
    comparando. Tem que bater 100%. Se não bater, pare e relate.
 7. Senhas: as do Supabase Auth não vêm. Rode `npm run db:criar-admin` para o administrador e
-   `npm run db:definir-senha` para o Daniel (o dono digita as senhas).
+   `npm run db:definir-senha` para CADA usuário ativo em crm_usuarios (Daniel e os demais
+   vendedores/supervisores). Liste os usuários ativos para o dono e ele digita as senhas.
 8. Relate (com a tabela de contagens) e PARE. O CRM em produção ainda usa o Supabase.
 ```
 
@@ -175,10 +212,11 @@ Etapa 4: sync no banco local. Peça confirmação ao dono antes de parar as tare
 4. Conferência completa: `npm run sync:uniplus:reconcile` com UNIPLUS_SYNC_RECONCILE_FROM=2026-03-01
    (isso também recupera vendas que a limpeza antiga possa ter apagado). Relate quantas vendas
    foram importadas/apagadas.
-5. Vendedor único (pedido do dono): descubra o uniplus_id do Daniel Bahia
-   (parte 1 de supabase/scripts/2026-11-25_vendedor_unico_daniel_bahia.sql), coloque
-   UNIPLUS_SYNC_SINGLE_SELLER_ID no .env.local, rode o sync de novo e SÓ ENTÃO rode a parte 2 do
-   script no banco LOCAL (psql). Mostre a conferência final do script.
+5. Regra dos 90 dias: descubra o id do Daniel Bahia em crm_vendedores do banco local, coloque
+   CRM_RECUPERACAO_DIAS=90 e CRM_RECUPERACAO_VENDEDOR_ID no .env.local. NÃO use
+   UNIPLUS_SYNC_SINGLE_SELLER_ID e NÃO rode o script de vendedor único. Mostre ao dono: quantos
+   clientes têm 90+ dias (irão para o Daniel) e, por vendedor, quantos clientes abaixo de 90 ficam
+   com cada um.
 6. Reative as tarefas do Agendador com a pasta e os comandos corretos. Confirme o próximo horário.
 7. Relate e PARE.
 ```
@@ -198,8 +236,10 @@ Etapa 5: o CRM rodando na loja.
 3. Pergunte ao dono e então: liberar a porta 3000 no Firewall do Windows só para rede Privada.
 4. Pergunte ao dono e então: fazer o CRM iniciar sozinho com o Windows (tarefa no Agendador
    "ao iniciar o computador", executar mesmo sem usuário logado, reiniciar se falhar).
-5. Testar de um celular no Wi-Fi da loja: http://<IP-do-PC>:3000, login do Daniel, Dashboard,
-   Clientes, Configurações. Avise que o IP do PC deve ser fixo (reserva DHCP no roteador — o dono faz).
+5. Testar de um celular no Wi-Fi da loja: http://<IP-do-PC>:3000, Dashboard, Clientes,
+   Clientes sem compra e Configurações com DOIS logins: o do Daniel (tem que ver os 90+ de todos
+   os vendedores) e o de outro vendedor (só os dele abaixo de 90). Compare com os números da
+   Etapa 4. Avise que o IP do PC deve ser fixo (reserva DHCP no roteador — o dono faz).
 6. Decisão do dono (01/12/2026): por enquanto o CRM é usado SÓ dentro da loja, por
    http://<IP-do-PC>:3000. Sem HTTPS ficam indisponíveis: notificação push no celular, instalar
    como app (PWA) e o webhook das Conversas WhatsApp. Isso é esperado; não tente contornar e não

@@ -52,7 +52,7 @@ notificação push no celular, instalação como app (PWA) nem webhook das Conve
 | 1. Diagnóstico do PC | lê e relata | — |
 | 2. Código (banco local, login, sync) | implementa e testa numa branch | aprova o merge |
 | 3. Banco local + cópia dos dados | cria, copia, confere contagens | instala o PostgreSQL 18 se faltar; define senhas |
-| 4. Sync no banco local + vendedor único | executa | autoriza parar/religar as tarefas |
+| 4. Sync no banco local + regra dos 90 dias | executa | autoriza parar/religar as tarefas |
 | 5. CRM rodando na loja | build, inicialização automática | autoriza firewall; fixa o IP no roteador |
 | 6. Backup diário | configura e testa restauração | autoriza a tarefa das 01:00 |
 | 7. Acesso externo (opcional) | instala o túnel | conta Cloudflare; DNS do domínio |

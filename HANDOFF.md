@@ -274,7 +274,7 @@ Implementar em etapas:
 ## 8b. Decisoes recentes (novembro/2026)
 
 - 25/11: identidade visual "Verde Shopping Rural" no estilo desktop-10 aprovado no Hennder ERP (Figtree, menu em cartao flutuante, tokens em `src/app/globals.css`, paleta de graficos validada em `brand-source/paleta-dados.md`, Lotties gerados por `scripts/gerar-lotties.mjs`).
-- 25/11: vendedor unico (Daniel Bahia) via `UNIPLUS_SYNC_SINGLE_SELLER_ID` no Hennder Sync + script `supabase/scripts/2026-11-25_vendedor_unico_daniel_bahia.sql` (atualizar o sync ANTES de rodar o script).
+- 25/11: vendedor unico (Daniel Bahia) via `UNIPLUS_SYNC_SINGLE_SELLER_ID` + script SQL. **Substituido em 06/12** (nao usar): cada vendedor mantem a propria carteira abaixo de 90 dias sem compra; clientes com 90+ dias de TODOS os vendedores passam para o Daniel (recuperacao). Implementacao descrita na etapa 2E de `docs/codex/PROMPTS_MIGRACAO_LOCAL.md`.
 - 27/11: plano de sair do Supabase e da Hostinger e rodar tudo local: `docs/PLANO_MIGRACAO_LOCAL.md`.
 
 ## 9. Proxima ordem recomendada de trabalho

@@ -1,3 +1,10 @@
+-- ============================================================================
+-- OBSOLETO desde 06/12/2026 — NAO RODAR.
+-- A decisao mudou: cada vendedor mantem a propria carteira abaixo de 90 dias sem
+-- compra, e so os clientes com 90+ dias vao para o Daniel (regra de carteira no
+-- app, sem mexer nas vendas). Este script passaria TODAS as vendas para o Daniel
+-- e desativaria os outros logins. Mantido apenas como historico.
+-- ============================================================================
 -- Vendedor unico: todas as vendas e a carteira passam para Daniel Bahia,
 -- e o login dos demais vendedores e desativado.
 -- Rodar no SQL Editor do Supabase do CRM, uma parte por vez.
