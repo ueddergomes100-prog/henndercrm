@@ -14,7 +14,7 @@ import type {
   UniplusSeller,
 } from "@/domain/crm/types";
 import type { ICrmSyncTargetRepository } from "@/integrations/uniplus/repositories";
-import { SupabaseRestClient } from "./supabase-rest-client";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
 
 type ExternalIdRow = { id: string; uniplus_id: number };
 type ClientContactRow = ExternalIdRow & {
@@ -29,7 +29,7 @@ type ProductRepurchaseConfigRow = ExternalIdRow & {
 };
 
 export class SupabaseCrmSyncRepository implements ICrmSyncTargetRepository {
-  constructor(private readonly client = new SupabaseRestClient()) {}
+  constructor(private readonly client = createCrmDbClient()) {}
 
   async beginSync(origin: string) {
     const [run] = await this.client.insert<{ id: string }>("crm_sincronizacoes", [{

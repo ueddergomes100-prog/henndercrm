@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { SupabaseRestClient } from "@/infrastructure/supabase/supabase-rest-client";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
 import { CRM_SESSION_COOKIE, readSessionToken } from "@/lib/crm-auth";
 import { invalidateCrmSnapshotCache } from "@/lib/crm-snapshot-cache";
 
@@ -27,7 +27,7 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const client = new SupabaseRestClient();
+    const client = createCrmDbClient();
     const [product] = await client.update<{
       id: string;
       dias_recompra_padrao: number | null;

@@ -1,4 +1,4 @@
-import { SupabaseRestClient } from "@/infrastructure/supabase/supabase-rest-client";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
 import { buildCatalogSearchFilter } from "@/lib/catalog-search";
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   );
   const search = url.searchParams.get("q")?.trim() ?? "";
   const offset = (page - 1) * pageSize;
-  const client = new SupabaseRestClient();
+  const client = createCrmDbClient();
 
   try {
     const searchFilter = buildCatalogSearchFilter(search);
@@ -118,7 +118,7 @@ function isMissingCatalogTable(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   return message.includes("crm_catalogo_produtos") && (
     message.includes("PGRST205") ||
-    message.includes("42P01") ||
+    message.includes("42P01") || message.includes("42883") || (typeof error === "object" && error !== null && "code" in error && ["42P01", "42883"].includes(String(error.code))) ||
     message.toLocaleLowerCase("pt-BR").includes("not find")
   );
 }

@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { CrmSessionUser } from "@/domain/crm/types";
-import { SupabaseRestClient } from "./supabase-rest-client";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
 
 export type CrmNotificationTone = "red" | "amber" | "cyan" | "emerald";
 export type CrmNotificationType =
@@ -103,7 +103,7 @@ export type PushSubscriptionRow = {
 };
 
 export class SupabaseCrmNotificationRepository {
-  constructor(private readonly client = new SupabaseRestClient()) {}
+  constructor(private readonly client = createCrmDbClient()) {}
 
   async listActiveUsers() {
     return this.client.select<CrmUserNotificationRow>("crm_usuarios", {
@@ -329,6 +329,6 @@ export function isMissingNotificationSchemaError(error: unknown) {
     message.includes("crm_notificacao_destinatarios") ||
     message.includes("crm_push_assinaturas") ||
     message.includes("PGRST205") ||
-    message.includes("42P01")
+    message.includes("42P01") || message.includes("42883") || (typeof error === "object" && error !== null && "code" in error && ["42P01", "42883"].includes(String(error.code)))
   );
 }

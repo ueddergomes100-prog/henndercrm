@@ -7,7 +7,7 @@ import type {
   WhatsAppNumber,
 } from "@/features/whatsapp-conversations/types";
 import type { WhatsAppWebhookEvent } from "@/features/whatsapp-conversations/webhook-parser";
-import { SupabaseRestClient } from "./supabase-rest-client";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
 
 type NumberRow = {
   id: string;
@@ -69,12 +69,11 @@ const conversationColumns = [
   "ultima_previa",
   "aguardando_desde",
   "total_mensagens",
-  "cliente:crm_clientes(nome)",
 ].join(",");
 const MESSAGE_HISTORY_LIMIT = 300;
 
 export class SupabaseCrmWhatsAppRepository {
-  constructor(private readonly client = new SupabaseRestClient()) {}
+  constructor(private readonly client = createCrmDbClient()) {}
 
   // Sequencial para que mensagem e status do mesmo lote cheguem na ordem enviada.
   async recordEvents(events: WhatsAppWebhookEvent[]) {
@@ -120,7 +119,17 @@ export class SupabaseCrmWhatsAppRepository {
     }
 
     const result = await this.client.selectPage<ConversationRow>("crm_whatsapp_conversas", filters);
-    return { conversations: result.data.map(mapConversation), total: result.total };
+    return { conversations: (await this.withCustomerNames(result.data)).map(mapConversation), total: result.total };
+  }
+
+  private async withCustomerNames(rows: ConversationRow[]) {
+    const ids = [...new Set(rows.flatMap((row) => row.cliente_id ? [row.cliente_id] : []))];
+    if (!ids.length) return rows;
+    const customers = await this.client.select<{ id: string; nome: string }>("crm_clientes", {
+      select: "id,nome", id: `in.(${ids.map((id) => JSON.stringify(id)).join(",")})`,
+    });
+    const names = new Map(customers.map((row) => [row.id, row.nome]));
+    return rows.map((row) => ({ ...row, cliente: row.cliente_id && names.has(row.cliente_id) ? { nome: names.get(row.cliente_id)! } : null }));
   }
 
   async countWaiting(sellerId?: string) {
@@ -148,7 +157,7 @@ export class SupabaseCrmWhatsAppRepository {
       id: `eq.${conversationId}`,
       limit: 1,
     });
-    return row ? mapConversation(row) : null;
+    return row ? mapConversation((await this.withCustomerNames([row]))[0]) : null;
   }
 
   async listMessages(conversationId: string) {
@@ -178,7 +187,7 @@ export function isMissingWhatsAppSchemaError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   return (
     (message.includes("crm_whatsapp_") && (message.includes("PGRST205") || message.includes("PGRST202"))) ||
-    message.includes("42P01")
+    message.includes("42P01") || message.includes("42883") || (typeof error === "object" && error !== null && "code" in error && ["42P01", "42883"].includes(String(error.code)))
   );
 }
 

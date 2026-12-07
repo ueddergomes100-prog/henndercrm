@@ -28,7 +28,8 @@ import type {
   UniplusSeller,
 } from "@/domain/crm/types";
 import type { ICrmSnapshotRepository } from "@/infrastructure/crm-snapshot-repository";
-import { SupabaseRestClient } from "./supabase-rest-client";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
+import { crmLocalDate } from "@/lib/crm-local-date.mjs";
 
 const REPURCHASE_ANALYSIS_START_DATE =
   process.env.UNIPLUS_SYNC_START_DATE?.slice(0, 10) || "2026-03-01";
@@ -139,10 +140,10 @@ type AgendaRow = {
 };
 
 export class SupabaseCrmSnapshotRepository implements ICrmSnapshotRepository {
-  constructor(private readonly client = new SupabaseRestClient()) {}
+  constructor(private readonly client = createCrmDbClient()) {}
 
   async getDashboardSnapshot(): Promise<CrmSnapshot> {
-    const referenceDate = new Date().toISOString().slice(0, 10);
+    const referenceDate = crmLocalDate();
     const [clientRows, sellerRows, productRows, saleRows, alertRows, agendaRows] =
       await Promise.all([
         this.client.select<ClientRow>("crm_clientes", {
@@ -205,7 +206,7 @@ export class SupabaseCrmSnapshotRepository implements ICrmSnapshotRepository {
   }
 
   async getSnapshot(): Promise<CrmSnapshot> {
-    const referenceDate = new Date().toISOString().slice(0, 10);
+    const referenceDate = crmLocalDate();
     const [clientRows, sellerRows, productRows, saleRows, itemRows, alertRows, opportunityRows, agendaRows] =
       await Promise.all([
         this.client.select<ClientRow>("crm_clientes", {

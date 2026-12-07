@@ -1,4 +1,4 @@
-import { SupabaseRestClient } from "@/infrastructure/supabase/supabase-rest-client";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ type SaleRow = {
 };
 
 export async function GET() {
-  const client = new SupabaseRestClient();
+  const client = createCrmDbClient();
   const { from, to } = todayWindow();
   const { today, tomorrow } = todayDateWindow();
 

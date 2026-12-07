@@ -20,7 +20,7 @@ import type {
   ManualCustomerResult,
   ManualRepurchaseAlertInput,
 } from "@/infrastructure/crm-workspace-contract";
-import { SupabaseRestClient } from "./supabase-rest-client";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
 
 type ClientRow = { id: string; uniplus_id: number | null; nome: string };
 type ClientContactRow = {
@@ -104,7 +104,7 @@ type OpportunityRow = {
 };
 
 export class SupabaseCrmWorkspaceRepository implements ICrmWorkspaceRepository {
-  constructor(private readonly client = new SupabaseRestClient()) {}
+  constructor(private readonly client = createCrmDbClient()) {}
 
   async getWorkspace(): Promise<CrmWorkspace> {
     const [clients, sellers, products, contacts, alerts, agenda, opportunities, sales] =
