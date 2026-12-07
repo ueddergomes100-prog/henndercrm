@@ -16,6 +16,9 @@ import {
 } from "@/infrastructure/supabase/supabase-crm-notification-repository";
 import { SupabaseCrmSnapshotRepository } from "@/infrastructure/supabase/supabase-crm-snapshot-repository";
 
+import { getCarteiraConfig } from "@/lib/crm-carteira-config";
+import { resolveCarteiraRecordSeller } from "./crm-carteira-service";
+
 const TIME_ZONE = "America/Sao_Paulo";
 const FOLLOW_UP_NOTE_PREFIX = "crm_follow_up_contact:";
 const PROCESS_TTL_MS = 5 * 60 * 1000;
@@ -119,7 +122,8 @@ function buildOperationalNotificationDrafts(
 
   const drafts: NotificationDraft[] = [];
 
-  for (const event of workspace.agenda) {
+  for (const originalEvent of workspace.agenda) {
+    const event = { ...originalEvent, sellerId: resolveCarteiraRecordSeller(originalEvent.customerId, originalEvent.sellerId, snapshot, getCarteiraConfig()) };
     if (event.completed || !event.sellerId) continue;
     const recipients = usersBySellerId.get(event.sellerId) ?? [];
     if (!recipients.length) continue;
@@ -162,7 +166,8 @@ function buildOperationalNotificationDrafts(
   }
 
   const pendingAlerts = snapshot.alerts.filter((alert) => alert.status === "pendente");
-  for (const alert of pendingAlerts) {
+  for (const originalAlert of pendingAlerts) {
+    const alert = { ...originalAlert, sellerId: resolveCarteiraRecordSeller(originalAlert.customerId, originalAlert.sellerId, snapshot, getCarteiraConfig()) };
     if (!alert.sellerId || alert.expectedDate > today) continue;
     const recipients = usersBySellerId.get(alert.sellerId) ?? [];
     if (!recipients.length) continue;

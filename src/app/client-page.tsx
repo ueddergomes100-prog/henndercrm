@@ -107,6 +107,7 @@ import {
   formatCurrency,
   crmViewService,
 } from "@/services/crm-view-service";
+import { canAccessCarteiraCustomer, isRecoveryCustomer } from "@/services/crm-carteira-service";
 import { buildCrmAttributionSummary, type CrmAttributedSale } from "@/services/crm-attribution-service";
 import { resolveWhatsAppGreeting } from "@/services/crm-whatsapp-message-service";
 
@@ -950,7 +951,7 @@ export default function Home() {
   const appCustomers = scopedData.customers;
   const appSaleCustomers = includeSaleCustomers(
     appCustomers,
-    applyCustomerListContactUpdates(customers, customerContactUpdates),
+    applyCustomerListContactUpdates(snapshot.salesCustomers ? crmViewService.getViewModel({ ...snapshot, customers: snapshot.salesCustomers }).customers : customers, customerContactUpdates),
     scopedData.sales,
   );
   const appAlerts = scopedData.alerts.map((alert) => ({
@@ -961,7 +962,7 @@ export default function Home() {
   const safeSelectedCustomer =
     appCustomers.find((customer) => customer.id === selectedCustomer?.id) ??
     appCustomers[0] ??
-    selectedCustomer;
+    (user.role === "vendedor" && snapshot.carteiraConfig?.recoverySellerId ? undefined : selectedCustomer);
   const visibleView = canAccessView(user, activeView) ? activeView : "dashboard";
   const fullDataViewLoading = visibleView !== "dashboard" && !fullSnapshotReady;
   const notificationContacts = filterNotificationContactRecordsForUser(user, appContactRecords);
@@ -969,6 +970,7 @@ export default function Home() {
     .map((notification) => ({ ...notification, source: "local" as const }));
   const dismissedNotifications = new Set(dismissedNotificationIds);
   const notifications = mergeNotifications(remoteNotifications, generatedNotifications)
+    .filter((notification) => !snapshot.carteiraConfig?.recoverySellerId || user.role !== "vendedor" || !notification.customerId || appCustomers.some((customer) => customer.id === notification.customerId))
     .filter((notification) => !dismissedNotifications.has(notification.id));
 
   if (!safeSelectedCustomer) {
@@ -1715,7 +1717,7 @@ function buildScopedCrmData(
     agenda: agendaItems,
   };
 
-  if (user.role === "administrador") {
+  if (user.role !== "vendedor") {
     return baseData;
   }
 
@@ -1730,6 +1732,24 @@ function buildScopedCrmData(
       sellers: [],
       opportunities: [],
       agenda: [],
+    };
+  }
+  if (snapshot.carteiraConfig?.recoverySellerId) {
+    const ownIds = new Set(sales.filter((sale) => sale.sellerId === seller.id).map((sale) => sale.customerId));
+    for (const alert of baseData.alerts) if (alert.sellerId === seller.id) ownIds.add(alert.customerId);
+    const scopedCustomers = baseData.customers.filter((customer) => canAccessCarteiraCustomer(
+      { ...user, sellerId: seller.id }, customer,
+      customer.preferredSellerId ? customer.preferredSellerId === seller.id : ownIds.has(customer.id), snapshot.carteiraConfig,
+    ));
+    const ids = new Set(scopedCustomers.map((customer) => customer.id));
+    const recoveryIds = new Set(scopedCustomers.filter((customer) => isRecoveryCustomer(customer, snapshot.carteiraConfig)).map((customer) => customer.id));
+    const scopedSales = sales.filter((sale) => sale.sellerId === seller.id || recoveryIds.has(sale.customerId));
+    const saleIds = new Set(scopedSales.map((sale) => sale.id));
+    return { ...baseData, customers: scopedCustomers,
+      alerts: baseData.alerts.filter((alert) => ids.has(alert.customerId)).map((alert) => ({ ...alert, sellerId: seller.id, seller: seller.name })),
+      sales: scopedSales, saleItems: saleItems.filter((item) => saleIds.has(item.saleId)),
+      opportunities: opportunityItems.filter((item) => ids.has(item.customerId)).map((item) => ({ ...item, sellerId: seller.id, sellerName: seller.name })),
+      agenda: agendaItems.filter((item) => item.customerId ? ids.has(item.customerId) : item.sellerId === seller.id).map((item) => item.customerId ? { ...item, sellerId: seller.id } : item),
     };
   }
   const scopedSellerId = seller?.id;
@@ -1903,7 +1923,12 @@ function buildTopbarNotifications(
 }
 
 function filterNotificationContactRecordsForUser(user: CrmSessionUser, records: ContactRecord[]) {
-  if (user.role === "administrador") return records;
+  if (user.role !== "vendedor") return records;
+  if (snapshot.carteiraConfig?.recoverySellerId) {
+    const scoped = buildScopedCrmData(user, [], [], [], []);
+    const ids = new Set(scoped.customers.map((customer) => customer.id));
+    return records.filter((record) => ids.has(record.customerId));
+  }
   const seller = resolveSellerForUser(user.sellerId);
   const responsibleNames = new Set(
     [user.name, seller?.name]
@@ -4559,8 +4584,8 @@ function ProductsModule({
 
 function SellersModule({ customers, alerts }: { customers: CustomerRow[]; alerts: AlertRow[] }) {
   const sellerRows = sellers.map((seller) => {
-    const sellerCustomers = customers.filter((customer) => customer.preferredSellerId === seller.id);
-    const sellerAlerts = alerts.filter((alert) => alert.seller === seller.name);
+    const sellerCustomers = customers.filter((customer) => sellerPortfolioCustomerMatches(customer, seller));
+    const sellerAlerts = alerts.filter((alert) => sellerPortfolioAlertMatches(alert, seller));
     const recoveredContacts = sellerCustomers.filter((customer) => customer.activityStatus === "ativo").length;
     return {
       seller,
@@ -7023,7 +7048,7 @@ function Customers({
   const [page, setPage] = useState(1);
   const cities = [...new Set(customers.map((customer) => customer.city))].sort();
   const sellerNames = [...new Set(customers.map((customer) => customer.preferredSeller))].sort();
-  const canSwitchSeller = user.role === "administrador";
+  const canSwitchSeller = user.role !== "vendedor";
   const lockedSeller = resolveSellerForUser(user.sellerId);
   const lockedSellerLabel = lockedSeller?.name ?? sellerNames[0] ?? "Vendedor logado";
   const filtered = customers.filter((customer) => {
@@ -8493,7 +8518,7 @@ function SellerPortfolioBySeller({
     options?: CustomerContactUpdateOptions,
   ) => Promise<void>;
 }) {
-  const canSwitchSeller = user.role === "administrador";
+  const canSwitchSeller = user.role !== "vendedor";
   const initialSellerId = canSwitchSeller
     ? "todos"
     : resolveSellerForUser(user.sellerId)?.id ?? sellers[0]?.id ?? "todos";
@@ -8715,10 +8740,13 @@ function SellerPortfolioBySeller({
 }
 
 function sellerPortfolioCustomerMatches(customer: CustomerRow, seller: SellerRow) {
-  return customer.preferredSellerId === seller.id || customer.preferredSeller === seller.name;
+  return canAccessCarteiraCustomer({ role: "vendedor", sellerId: seller.id }, customer,
+    customer.preferredSellerId === seller.id || customer.preferredSeller === seller.name, snapshot.carteiraConfig);
 }
 
 function sellerPortfolioAlertMatches(alert: AlertRow, seller: SellerRow) {
+  const customer = customers.find((item) => item.id === alert.customerId);
+  if (customer && isRecoveryCustomer(customer, snapshot.carteiraConfig)) return seller.id === snapshot.carteiraConfig?.recoverySellerId;
   return alert.sellerId === seller.id || alert.seller === seller.name;
 }
 
@@ -8826,7 +8854,7 @@ function Opportunities({
   const [visibleLimit, setVisibleLimit] = useState(OPPORTUNITY_PAGE_SIZE);
   const allowedSellerId = resolveSellerForUser(user.sellerId)?.id ?? user.sellerId;
   const canManage = (item?: CrmOpportunity) =>
-    user.role !== "vendedor" || !item || item.sellerId === allowedSellerId;
+    user.role !== "vendedor" || !item || (snapshot.carteiraConfig?.recoverySellerId && item.customerId ? buildScopedCrmData(user, [], [], [], []).customers.some((customer) => customer.id === item.customerId) : item.sellerId === allowedSellerId);
   const lonaItems = items.filter(isLonaOpportunity);
   const opportunityGroups = buildOpportunityGroups(lonaItems, customers);
   const productOptions = opportunityGroups.map((group) => group.productName);
@@ -9157,7 +9185,7 @@ function Agenda({
   const days = buildWorkWeek(crmReferenceDate);
   const canManage = (event?: CrmAgendaEvent) =>
     !event?.contactId &&
-    (user.role !== "vendedor" || !event || event.sellerId === (resolveSellerForUser(user.sellerId)?.id ?? user.sellerId));
+    (user.role !== "vendedor" || !event || (snapshot.carteiraConfig?.recoverySellerId && event.customerId ? buildScopedCrmData(user, [], [], [], []).customers.some((customer) => customer.id === event.customerId) : event.sellerId === (resolveSellerForUser(user.sellerId)?.id ?? user.sellerId)));
   const customerById = new Map(customers.map((customer) => [customer.id, customer]));
   const sellerById = new Map(sellers.map((seller) => [seller.id, seller]));
   const followUps = items.filter(isOpenAutomaticFollowUp).sort(compareAgendaEvents);

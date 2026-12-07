@@ -303,6 +303,8 @@ export interface CrmDashboardInsights {
 }
 
 export interface CrmSnapshot {
+  salesCustomers?: CrmCustomer[];
+  carteiraConfig?: { days: number; recoverySellerId?: string };
   referenceDate: string;
   dashboard: CrmDashboard;
   customers: CrmCustomer[];

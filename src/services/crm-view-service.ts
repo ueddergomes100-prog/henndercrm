@@ -1,8 +1,10 @@
 import { crmUuid } from "@/domain/crm/rules";
+import { resolveCustomerPreferredSellerId } from "./crm-carteira-service";
 import type {
   CrmAgendaEvent,
   CrmCustomer,
   CrmRepurchaseAlert,
+  CrmSeller,
   CrmSnapshot,
 } from "@/domain/crm/types";
 
@@ -86,7 +88,7 @@ export interface CrmViewModel {
 
 export class CrmViewService {
   getViewModel(snapshot: CrmSnapshot): CrmViewModel {
-    const customers = snapshot.customers.map(mapCustomer);
+    const customers = snapshot.customers.map((customer) => mapCustomer(customer, snapshot.sellers));
     const groupedOpportunities = new Map<
       string,
       CrmViewModel["opportunities"][number]
@@ -203,7 +205,7 @@ export function formatDate(value: string) {
   );
 }
 
-function mapCustomer(customer: CrmCustomer): CustomerViewModel {
+function mapCustomer(customer: CrmCustomer, sellers: CrmSeller[]): CustomerViewModel {
   return {
     id: customer.id,
     uniplusId: customer.uniplusId,
@@ -230,7 +232,8 @@ function mapCustomer(customer: CrmCustomer): CustomerViewModel {
     probability: customer.repurchaseScore,
     preferredSeller: customer.preferredSeller?.sellerName ?? "Sem preferência",
     preferredSellerId: customer.preferredSeller
-      ? crmUuid("seller", customer.preferredSeller.sellerId)
+      ? resolveCustomerPreferredSellerId(customer, sellers)
+        ?? crmUuid("seller", customer.preferredSeller.sellerId)
       : undefined,
     sellerAffinity: customer.preferredSeller?.relationshipPercentage ?? 0,
     qualityScore: customer.registrationQualityScore,

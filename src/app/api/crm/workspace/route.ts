@@ -1,3 +1,5 @@
+import { getCarteiraConfig } from "@/lib/crm-carteira-config";
+import { getCarteiraCustomerIds, resolveCarteiraRecordSeller } from "@/services/crm-carteira-service";
 import { cookies } from "next/headers";
 import type {
   CrmAgendaEvent,
@@ -38,7 +40,7 @@ export async function GET() {
   const user = await requireUser();
   if (user instanceof Response) return user;
   const workspace = await getCrmWorkspaceRepository().getWorkspace();
-  if (user.role === "administrador") return Response.json(workspace);
+  if (user.role !== "vendedor") return Response.json(workspace);
   if (!user.sellerId) {
     return Response.json({
       contacts: [],
@@ -53,53 +55,36 @@ export async function GET() {
   const customerIds = getSellerCustomerIds(allowedSellerId, snapshot);
   const alertIds = new Set(
     snapshot.alerts
-      .filter((alert) => alert.sellerId === allowedSellerId)
+      .filter((alert) => customerIds.has(alert.customerId))
       .map((alert) => alert.id),
   );
 
   return Response.json({
     contacts: workspace.contacts.filter(
       (contact) =>
-        contact.sellerId === allowedSellerId &&
+        (recordOwner(contact.customerId, contact.sellerId, snapshot) === allowedSellerId) &&
         customerIds.has(contact.customerId),
     ),
     alertStatuses: Object.fromEntries(
       Object.entries(workspace.alertStatuses).filter(([id]) => alertIds.has(id)),
     ),
-    agenda: workspace.agenda.filter((event) => event.sellerId === allowedSellerId),
+    agenda: workspace.agenda.filter((event) => recordOwner(event.customerId, event.sellerId, snapshot) === allowedSellerId),
     opportunities: workspace.opportunities.filter(
-      (opportunity) => opportunity.sellerId === allowedSellerId,
+      (opportunity) => recordOwner(opportunity.customerId, opportunity.sellerId, snapshot) === allowedSellerId,
     ),
   });
 }
 
 function getSellerCustomerIds(sellerId: string, snapshot: CrmSnapshot) {
-  const customerIds = new Set<string>();
-
-  for (const customer of snapshot.customers) {
-    const preferredSeller = snapshot.sellers.find(
-      (seller) => seller.uniplusId === customer.preferredSeller?.sellerId,
-    );
-    if (preferredSeller?.id === sellerId) customerIds.add(customer.id);
-  }
-
-  for (const sale of snapshot.sales) {
-    if (sale.sellerId === sellerId) customerIds.add(sale.customerId);
-  }
-
-  for (const alert of snapshot.alerts) {
-    if (alert.sellerId === sellerId) customerIds.add(alert.customerId);
-  }
-
-  return customerIds;
+  return getCarteiraCustomerIds(sellerId, snapshot, getCarteiraConfig());
+}
+function recordOwner(customerId: string | undefined, sellerId: string | undefined, snapshot: CrmSnapshot) {
+  return resolveCarteiraRecordSeller(customerId, sellerId, snapshot, getCarteiraConfig());
 }
 
 function resolveSnapshotSellerId(sellerId: string, snapshot: CrmSnapshot) {
   if (snapshot.sellers.some((seller) => seller.id === sellerId)) return sellerId;
-  if (!snapshot.sellers.length) return sellerId;
-
-  const hash = [...sellerId].reduce((total, char) => total + char.charCodeAt(0), 0);
-  return snapshot.sellers[hash % snapshot.sellers.length].id;
+  return "";
 }
 
 export async function POST(request: Request) {
@@ -194,7 +179,7 @@ async function assignContactOwner(
   record: Omit<CrmContactRecord, "id">,
 ) {
   const snapshot = await getCachedCrmSnapshot();
-  const sellerId = user.role === "administrador"
+  const sellerId = user.role !== "vendedor"
     ? record.sellerId
     : resolveSnapshotSellerId(user.sellerId ?? "", snapshot);
   const seller = sellerId
@@ -212,7 +197,7 @@ async function assignCustomerContactOwner(
   user: CrmSessionUser,
   contact: CustomerContactUpdateInput,
 ) {
-  if (user.role === "administrador") return contact;
+  if (user.role !== "vendedor") return contact;
   const snapshot = await getCachedCrmSnapshot();
   return {
     ...contact,
@@ -225,7 +210,7 @@ async function denyUnauthorizedChange(
   command: WorkspaceAction,
   repository: ReturnType<typeof getCrmWorkspaceRepository>,
 ) {
-  if (user.role === "administrador") return null;
+  if (user.role !== "vendedor") return null;
   if (!user.sellerId) {
     return Response.json({ error: "Usuario sem vendedor vinculado." }, { status: 403 });
   }
@@ -264,24 +249,29 @@ async function denyUnauthorizedChange(
     case "update_alert":
       assignedSellerId = command.id.startsWith("manual-alert-")
         ? allowedSellerId
-        : snapshot.alerts.find((alert) => alert.id === command.id)?.sellerId;
+        : (() => { const alert = snapshot.alerts.find((alert) => alert.id === command.id); return recordOwner(alert?.customerId, alert?.sellerId, snapshot); })();
       break;
     case "create_agenda":
-      assignedSellerId = command.event.sellerId;
+      assignedSellerId = recordOwner(command.event.customerId, command.event.sellerId, snapshot);
       break;
     case "update_agenda":
     case "delete_agenda":
-      assignedSellerId = workspace?.agenda.find((event) => event.id === command.id)?.sellerId;
+      assignedSellerId = (() => { const event = workspace?.agenda.find((event) => event.id === command.id); return recordOwner(event?.customerId, event?.sellerId, snapshot); })();
       break;
     case "create_opportunity":
-      assignedSellerId = command.opportunity.sellerId;
+      assignedSellerId = recordOwner(command.opportunity.customerId, command.opportunity.sellerId, snapshot);
       break;
     case "update_opportunity":
     case "delete_opportunity":
-      assignedSellerId = workspace?.opportunities.find(
-        (item) => item.id === command.id,
-      )?.sellerId;
+      assignedSellerId = (() => { const item = workspace?.opportunities.find((entry) => entry.id === command.id); return recordOwner(item?.customerId, item?.sellerId, snapshot); })();
       break;
+  }
+
+  const proposed = command.action === "update_agenda" ? command.event
+    : command.action === "update_opportunity" ? command.opportunity : undefined;
+  if (proposed && ((proposed.customerId && !getSellerCustomerIds(allowedSellerId, snapshot).has(proposed.customerId)) ||
+    (proposed.sellerId && proposed.sellerId !== allowedSellerId))) {
+    return Response.json({ error: "Esta ação pertence à carteira de outro vendedor." }, { status: 403 });
   }
 
   return assignedSellerId === allowedSellerId
