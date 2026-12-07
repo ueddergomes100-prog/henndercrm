@@ -4,7 +4,8 @@ import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import process from "node:process";
 import pg from "pg";
-import { assignSaleSeller } from "./seller-assignment.mjs";
+import { PostgresCrmDbClient } from "../infrastructure/postgres/postgres-crm-db-client.mjs";
+import { assignSaleSeller, resolveSellerAssignment } from "./seller-assignment.mjs";
 import { transformRows } from "./uniplus-row-transformer.mjs";
 
 const DEFAULT_SQL_PATH = "docs/sql/uniplus_exportacao_crm_corrigida.sql";
@@ -78,15 +79,14 @@ async function main() {
       referenceDate: options.referenceDate ?? new Date().toISOString().slice(0, 10),
       sourceName: "postgres-uniplus",
     });
-    const singleSellerId = positiveInteger(process.env.UNIPLUS_SYNC_SINGLE_SELLER_ID);
+    const { singleSellerId, sellerReassignments } = resolveSellerAssignment(process.env);
     const allowedSellerIds = await resolvePlatformSellerFilter(singleSellerId);
-    const sellerReassignments = parseIdMap(process.env.UNIPLUS_SYNC_SELLER_REASSIGNMENTS);
     const selected = selectValidRecords(transformed, {
       allowedSellerIds,
       sellerReassignments,
       singleSellerId,
     });
-    target = dryRun ? new DryRunTarget() : new SupabaseTarget();
+    target = dryRun ? new DryRunTarget() : createSyncTarget();
     syncId = await target.beginSync(SYNC_ORIGIN);
 
     await target.upsertClients(selected.clients);
@@ -309,11 +309,11 @@ async function resolveSince(value) {
   if (!value) return undefined;
   if (value !== "auto") return value;
 
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !getSupabaseSecretKey()) {
+  if (!process.env.DATABASE_URL && (!process.env.NEXT_PUBLIC_SUPABASE_URL || !getSupabaseSecretKey())) {
     return undefined;
   }
 
-  const target = new SupabaseTarget();
+  const target = createSyncTarget();
   const lastSuccessfulSync = await target.getLastSuccessfulSync();
   if (!lastSuccessfulSync) return undefined;
 
@@ -344,7 +344,7 @@ async function resolvePlatformSellerFilter(singleSellerId) {
   // Toda venda recebe o vendedor unico, entao ele e o unico permitido.
   if (singleSellerId) return new Set([singleSellerId]);
 
-  const target = new SupabaseTarget();
+  const target = createSyncTarget();
   const allowedSellerIds = await target.getActivePlatformSellerUniplusIds();
   for (const sellerId of parseIdList(process.env.UNIPLUS_SYNC_ADDITIONAL_SELLER_IDS)) {
     allowedSellerIds.add(sellerId);
@@ -462,7 +462,7 @@ class SupabaseTarget {
     baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL,
     secretKey = getSupabaseSecretKey(),
   ) {
-    if (!baseUrl || !secretKey) {
+    if (!process.env.DATABASE_URL && (!baseUrl || !secretKey)) {
       throw new Error("Supabase nao configurado. Defina NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SECRET_KEY.");
     }
     this.baseUrl = baseUrl;
@@ -891,6 +891,26 @@ class SupabaseTarget {
   }
 }
 
+class PostgresTarget extends SupabaseTarget {
+  constructor() { super(); this.db = new PostgresCrmDbClient(); }
+  async request(table, { method = "GET", query = {}, body, prefer } = {}) {
+    if (method === "GET") return this.db.select(table, query);
+    if (method === "POST") return query.on_conflict
+      ? this.db.upsert(table, body, query.on_conflict)
+      : this.db.insert(table, body, prefer?.includes("return=representation"));
+    if (method === "DELETE") { await this.db.deleteFiltered(table, query); return []; }
+    if (method === "PATCH") {
+      const filters = Object.fromEntries(Object.entries(query).map(([key, value]) => {
+        if (!String(value).startsWith("eq.")) throw new Error("Atualização exige igualdade.");
+        return [key, String(value).slice(3)];
+      }));
+      return this.db.update(table, filters, body);
+    }
+    throw new Error("Operação local não suportada.");
+  }
+}
+function createSyncTarget() { return process.env.DATABASE_URL ? new PostgresTarget() : new SupabaseTarget(); }
+
 function isJwt(value) {
   return value.split(".").length === 3;
 }
@@ -1035,17 +1055,6 @@ function parseIdList(value) {
       .map((entry) => positiveInteger(entry.trim()))
       .filter(Boolean),
   );
-}
-
-function parseIdMap(value) {
-  const mappings = new Map();
-  for (const entry of String(value ?? "").split(",")) {
-    const [source, target] = entry
-      .split(":")
-      .map((part) => positiveInteger(part.trim()));
-    if (source && target) mappings.set(source, target);
-  }
-  return mappings;
 }
 
 function normalizeIgnoredReasonForStorage(reason) {

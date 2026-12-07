@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import process from "node:process";
 import pg from "pg";
+import { PostgresCrmDbClient } from "../infrastructure/postgres/postgres-crm-db-client.mjs";
 
 const WRITE_CHUNK_SIZE = 500;
 const PRODUCT_ID_COLUMNS = ["idproduto", "produto_id"];
@@ -136,7 +137,7 @@ function buildCatalogQuery(schema) {
     ? `nullif(btrim(p.${identifier(product.code)}::text), '')`
     : "null";
   const inactiveExpression = product.inactive
-    ? `coalesce(p.${identifier(product.inactive)}, false)::boolean`
+    ? `lower(coalesce(p.${identifier(product.inactive)}::text, 'false')) in ('1', 't', 'true', 's', 'sim', 'yes', 'y')`
     : "false";
 
   let stockExpression;
@@ -206,6 +207,12 @@ async function removeStaleCatalogProducts(syncedAt) {
 }
 
 async function supabaseRequest(table, { method, query = {}, body, prefer }) {
+  if (process.env.DATABASE_URL) {
+    const db = new PostgresCrmDbClient();
+    if (method === "POST") return db.upsert(table, body, query.on_conflict);
+    if (method === "DELETE") return db.deleteFiltered(table, query);
+    throw new Error("Operação de catálogo local inválida.");
+  }
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secret = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!baseUrl || !secret) {

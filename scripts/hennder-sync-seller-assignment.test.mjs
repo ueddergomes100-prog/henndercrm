@@ -1,9 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { assignSaleSeller } from "../src/hennder-sync/seller-assignment.mjs";
+import { assignSaleSeller, resolveSellerAssignment } from "../src/hennder-sync/seller-assignment.mjs";
 
 const reassignments = new Map([[7, 9]]);
+
+test("banco local ignora vendedor único e remapeamentos legados", () => {
+  const options = resolveSellerAssignment({ DATABASE_URL: "conexao-local-presente", UNIPLUS_SYNC_SINGLE_SELLER_ID: "3", UNIPLUS_SYNC_SELLER_REASSIGNMENTS: "7:9" });
+  const sale = { id: 1, sellerId: 7 };
+  assert.equal(assignSaleSeller(sale, options), sale);
+  assert.equal(options.singleSellerId, undefined);
+  assert.equal(options.sellerReassignments.size, 0);
+});
+test("sem banco local conserva opções do caminho de volta", () => {
+  const options = resolveSellerAssignment({ UNIPLUS_SYNC_SELLER_REASSIGNMENTS: "7:9" });
+  assert.equal(assignSaleSeller({ sellerId: 7 }, options).sellerId, 9);
+});
 
 test("vendedor unico recebe todas as vendas, inclusive sem vendedor", () => {
   assert.deepEqual(assignSaleSeller({ id: 1, sellerId: 7 }, { singleSellerId: 3, sellerReassignments: reassignments }), {
