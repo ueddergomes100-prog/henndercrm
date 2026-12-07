@@ -1,7 +1,7 @@
 // Cria ou redefine um administrador do login local.
 // Uso: npm run db:criar-admin -- --email voce@loja.com.br --nome "Seu Nome"
 // A senha e pedida no terminal (ou via CRM_ADMIN_SENHA, para automacao).
-import { createInterface } from "node:readline/promises";
+import { askPassword } from "./lib/ask-password.mjs";
 import pg from "pg";
 import { hashPassword } from "../src/lib/password-hash.mjs";
 import { loadEnvFiles } from "./lib/load-env.mjs";
@@ -45,15 +45,6 @@ try {
   console.log(rows[0].criado ? `Administrador ${email} criado.` : `Administrador ${email} atualizado.`);
 } finally {
   await client.end();
-}
-
-async function askPassword() {
-  const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    return (await terminal.question("Senha (minimo 8 caracteres): ")).trim();
-  } finally {
-    terminal.close();
-  }
 }
 
 function parseArgs(values) {

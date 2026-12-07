@@ -2,6 +2,8 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { CrmSessionUser } from "@/domain/crm/types";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
+import { verifyPassword } from "./password-hash.mjs";
 
 export const CRM_SESSION_COOKIE = "henndercrm_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 12;
@@ -57,6 +59,17 @@ export async function authenticateCrmUser(
   email: string,
   password: string,
 ): Promise<CrmSessionUser | null> {
+  if (process.env.DATABASE_URL) {
+    const db = createCrmDbClient();
+    const [profile] = await db.select<CrmUserProfileRow & { senha_hash: string | null }>("crm_usuarios", {
+      select: "id,nome,email,perfil,vendedor_id,ativo,mensagem_whatsapp,senha_hash",
+      email: `eq.${email.trim().toLowerCase()}`, ativo: "eq.true", limit: 1,
+    });
+    if (!profile || !isCrmUserRole(profile.perfil) || !await verifyPassword(password, profile.senha_hash)) return null;
+    await db.update("crm_usuarios", { id: profile.id }, { ultimo_login_em: new Date().toISOString() });
+    return { id: profile.id, name: profile.nome, email: profile.email, role: profile.perfil,
+      sellerId: profile.vendedor_id ?? undefined, whatsAppMessage: profile.mensagem_whatsapp?.trim() || undefined };
+  }
   if (isSupabaseAuthConfigured()) {
     return authenticateSupabaseUser(email, password);
   }
@@ -249,6 +262,13 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 // Mensagem automatica do WhatsApp salva em crm_usuarios. Sem Supabase ou para
 // os usuarios de demonstracao (id nao e uuid) devolve undefined e vale o padrao.
 export async function loadCrmUserWhatsAppMessage(userId: string): Promise<string | undefined> {
+  if (process.env.DATABASE_URL) {
+    if (!UUID_PATTERN.test(userId)) return undefined;
+    const [row] = await createCrmDbClient().select<{ mensagem_whatsapp: string | null }>("crm_usuarios", {
+      select: "mensagem_whatsapp", id: `eq.${userId}`, ativo: "eq.true", limit: 1,
+    });
+    return row?.mensagem_whatsapp?.trim() || undefined;
+  }
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secretKey = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!baseUrl || !secretKey || !UUID_PATTERN.test(userId)) return undefined;

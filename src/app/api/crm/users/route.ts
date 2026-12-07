@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { createCrmDbClient } from "@/infrastructure/crm-db-client";
+import { hashPassword } from "@/lib/password-hash.mjs";
 import type { CrmSessionUser, CrmUserRole } from "@/domain/crm/types";
 import {
   createSessionToken,
@@ -83,6 +85,13 @@ export async function POST(request: Request) {
   }
 
   try {
+    if (process.env.DATABASE_URL) {
+      const [profile] = await createCrmDbClient().insert<CrmUserRow>("crm_usuarios", [{
+        nome: name, email, perfil: role, vendedor_id: role === "vendedor" ? sellerId : null,
+        ativo: true, senha_hash: await hashPassword(password),
+      }]);
+      return Response.json({ user: toResponseUser(profile) }, { status: 201 });
+    }
     const authUser = await createAuthUser(email, password, name);
     const [profile] = await supabaseRequest<CrmUserRow[]>("/rest/v1/crm_usuarios?on_conflict=email", {
       method: "POST",
@@ -194,7 +203,7 @@ export async function PATCH(request: Request) {
       : [target];
     if (!updatedProfile) throw new Error("Usuario nao retornado apos atualizacao.");
     if (name !== undefined || password) {
-      await updateAuthUser(target.auth_user_id, {
+      await updateAuthUser(process.env.DATABASE_URL ? target.id : target.auth_user_id, {
         name,
         password,
       });
@@ -290,6 +299,7 @@ async function listCrmUsers() {
 }
 
 async function deleteAuthUser(authUserId: string) {
+  if (process.env.DATABASE_URL) return;
   if (!authUserId) return;
   await supabaseRequest(`/auth/v1/admin/users/${encodeURIComponent(authUserId)}`, {
     method: "DELETE",
@@ -300,6 +310,10 @@ async function updateAuthUser(
   authUserId: string,
   values: { name?: string; password?: string },
 ) {
+  if (process.env.DATABASE_URL) {
+    if (values.password) await createCrmDbClient().update("crm_usuarios", { id: authUserId }, { senha_hash: await hashPassword(values.password) });
+    return;
+  }
   if (!authUserId) return;
   const body = {
     ...(values.name ? { user_metadata: { name: values.name } } : {}),
@@ -343,6 +357,21 @@ async function supabaseRequest<T>(
     prefer?: string;
   } = {},
 ): Promise<T> {
+  if (process.env.DATABASE_URL) {
+    const url = new URL(path, "http://local.invalid");
+    if (url.pathname !== "/rest/v1/crm_usuarios") throw new Error("Operação de usuários local inválida.");
+    const db = createCrmDbClient();
+    const query = Object.fromEntries(url.searchParams);
+    if (!options.method || options.method === "GET") {
+      const rows = await db.select<CrmUserRow>("crm_usuarios", query);
+      return rows as T;
+    }
+    if (options.method === "PATCH" && query.id?.startsWith("eq.")) {
+      const rows = await db.update<CrmUserRow>("crm_usuarios", { id: query.id.slice(3) }, options.body);
+      return rows.map((row) => ({ ...row, auth_user_id: row.id })) as T;
+    }
+    throw new Error("Operação de usuários local não suportada.");
+  }
   const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const secretKey = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
 

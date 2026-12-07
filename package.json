@@ -24,7 +24,9 @@
     "whatsapp:simular": "node scripts/whatsapp-webhook-simulate.mjs",
     "db:migrar": "node scripts/db-migrate.mjs",
     "db:criar-admin": "node scripts/db-criar-admin.mjs",
-    "backup:banco": "node scripts/backup-banco.mjs"
+    "backup:banco": "node scripts/backup-banco.mjs",
+    "db:definir-senha": "node scripts/db-definir-senha.mjs",
+    "db:preparar-teste": "node scripts/db-preparar-teste.mjs"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-web": "^0.78.0",
