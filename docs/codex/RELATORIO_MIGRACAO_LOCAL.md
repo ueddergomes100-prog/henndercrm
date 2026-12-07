@@ -47,6 +47,20 @@
 
 ## Próximo passo — etapa 3
 
+Roteiro interativo preparado em `scripts/db-migracao-etapa3.mjs`, comando
+`npm.cmd run db:migracao-etapa3`. A verificação sem alterações está disponível
+com `-- --verificar` e passou. O ensaio de pg_dump com fotografia consistente
+do banco de teste gerou arquivo de 794.710 bytes aceito por pg_restore.
+
+O roteiro mantém a origem em transação somente leitura, não substitui banco/role
+existentes, restaura em uma transação e compara contagens da mesma fotografia.
+Só depois solicita as senhas locais dos usuários ativos. A senha de postgres
+fica em memória; as conexões permitidas ficam exclusivamente no .env.local.
+
+A consulta somente leitura ao catálogo REST do Supabase identificou 17 tabelas CRM
+disponíveis. O schema local tem também as tabelas novas de catálogo e WhatsApp,
+além do controle de migrações; serão reportadas separadamente na conferência.
+
 A cópia dos dados reais ainda não foi executada. Não foi definida DATABASE_URL no
 ambiente de produção, nem alterados firewall ou tarefas do Windows. Nenhuma gravação
 no Supabase foi executada pelo agente. Segredos permanecem fora do Git.

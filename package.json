@@ -26,7 +26,8 @@
     "db:criar-admin": "node scripts/db-criar-admin.mjs",
     "backup:banco": "node scripts/backup-banco.mjs",
     "db:definir-senha": "node scripts/db-definir-senha.mjs",
-    "db:preparar-teste": "node scripts/db-preparar-teste.mjs"
+    "db:preparar-teste": "node scripts/db-preparar-teste.mjs",
+    "db:migracao-etapa3": "node scripts/db-migracao-etapa3.mjs"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-web": "^0.78.0",
